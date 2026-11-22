@@ -1,6 +1,28 @@
-===========
-Development
-===========
+==================
+Working on Subject
+==================
+
+How to run tests
+================
+
+Create and activate a virtual environment, then install the development dependencies::
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -e ".[dev]"
+
+Run the test suite from the repository root::
+
+    pytest -v
+
+Flashing the micro:bit
+======================
+
+The most convenient way to flash the micro:bit will often be (with the virtual environment activated of course)::
+
+    mpremote fs cp subject.py :main.py + reset
+
+This copies ``subject.py`` to ``main.py`` on the micro:bit and resets it.
 
 How tests work
 ==============
@@ -43,25 +65,3 @@ Raw sensor datasets in ``datasets/`` record sensor values with timestamps; the C
 * ``strength``: ``microbit.accelerometer.get_strength()``.
 * ``sound_level``: ``microbit.microphone.sound_level()``.
 * ``light_level``: ``microbit.display.read_light_level()``.
-
-How to run tests
-================
-
-Create and activate a virtual environment, then install the development dependencies::
-
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -e ".[dev]"
-
-Run the test suite from the repository root::
-
-    pytest -v
-
-Flashing the micro:bit
-======================
-
-The most convenient way to flash the micro:bit will often be (with the virtual environment activated of course)::
-
-    mpremote fs cp subject.py :main.py + reset
-
-This copies ``subject.py`` to ``main.py`` on the micro:bit and resets it.

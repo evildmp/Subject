@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Source+Sans+Pro&display=swap');
+
+body {
+    --font-stack: "IBM Plex Serif", serif;
+    --font-stack--secondary: "Source Sans Pro", sans-serif;
+    --font-stack--monospace: Monaco, "SFMono-Regular", Menlo, Consolas,
+        Liberation Mono, Lucida Console, monospace;
+
+    --font-size--normal: 100%;
+    --font-size--small: 105%;
+    --font-size--small--2: 95%;
+    --font-size--small--3: 90%;
+    --font-size--small--4: 85%;
+
+    --admonition-font-size: .95rem;
+    --admonition-title-font-size: .95rem;
+}
+
+figcaption {
+    font-style: italic;
+}

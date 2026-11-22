@@ -7,21 +7,25 @@ At the entry-point, a ``Subject`` is created::
     if __name__ == "__main__":
         subject = Subject()
 
-It's created along with its powers, i.e. the faculties::
+It's created along with its powers, i.e. the faculties:
+
+.. code-block:: python
+    :emphasize-lines: 3-5
 
     class Subject:
-
         def __init__(self):
             self.sensibility = Sensibility(self)
             self.imagination = Imagination(self)
             self.understanding = Understanding(self)
 
-``Sensibility``'s ``__init__()`` creates a ``Manifold`` instance::
+``Sensibility``'s ``__init__()`` creates a ``Manifold`` instance:
+
+.. code-block:: python
+    :emphasize-lines: 4
 
     class Sensibility:
-
         def __init__(self, subject):
-
+            ...
             self.manifold = Manifold()
 
 in which impressions will be received. ``Manifold.impressions`` is a dictionary; when populated it will contain a key for each sense and a corresponding ``Impression`` ``namedtuple`` as its value.
@@ -29,7 +33,7 @@ in which impressions will be received. ``Manifold.impressions`` is a dictionary;
 Filters are then created on Sensibility, one for each sensory mode:
 
 .. code-block:: python
-    :emphasize-lines: 4-8
+    :emphasize-lines: 5-7
 
     class Sensibility:
         def __init__(self, subject):
@@ -45,7 +49,7 @@ Each filter provides smoothing of sensory signals at the organic level.
 Next, ``Subject`` creates its ``Imagination``, which sets up a ``PulseSynthesiser`` for each sensory mode:
 
 .. code-block:: python
-    :emphasize-lines: 4-8
+    :emphasize-lines: 5-7
 
     class Imagination:
         def __init__(self, subject):
@@ -61,7 +65,7 @@ At present, we only admit of one kind of event: ``Pulse``. Each ``PulseSynthesis
 ``Understanding`` is created next, with a rule for each sensory mode:
 
 .. code-block:: python
-    :emphasize-lines: 4-8
+    :emphasize-lines: 5-7
 
     class Understanding:
         def __init__(self, subject):
@@ -94,10 +98,11 @@ At this point the Subject is fully assembled, according to the definitions in th
             ...
             self.active = self.attend()
 
-invokes ``Subject.attend()``, which contains the subject's existence and activity in time, in a Python generator that successively calls the key powers of each of the subject's faculties::
+invokes ``Subject.attend()``, which contains the subject's existence and activity in time, in a Python generator that successively calls the key powers of each of the subject's faculties:
+
+.. code-block:: python
 
     def attend(self):
-        """Running-time generator; steps the subject's powers once per next() call."""
         while True:
             self.imagination.synthesise()
             self.understanding.judge()

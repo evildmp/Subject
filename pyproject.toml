@@ -5,6 +5,10 @@ requires-python = ">=3.11"
 
 [project.optional-dependencies]
 dev = ["pytest", "mpremote"]
+docs = ["sphinx", "furo", "sphinx-autobuild", "sphinx-structured-toc"]
+
+[tool.setuptools]
+py-modules = ["subject"]
 
 [tool.pytest.ini_options]
 testpaths = ["testing/test_subject.py"]
