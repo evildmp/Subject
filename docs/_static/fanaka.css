@@ -6,14 +6,23 @@ body {
     --font-stack--monospace: Monaco, "SFMono-Regular", Menlo, Consolas,
         Liberation Mono, Lucida Console, monospace;
 
-    --font-size--normal: 100%;
-    --font-size--small: 105%;
-    --font-size--small--2: 95%;
-    --font-size--small--3: 90%;
-    --font-size--small--4: 85%;
+    --font-size--normal: 90%;
+    --font-size--small: 100%;
+    --font-size--small--2: 76%;
+    --font-size--small--3: 70%;
+    --font-size--small--4: 60%;
 
-    --admonition-font-size: .95rem;
-    --admonition-title-font-size: .95rem;
+    --admonition-font-size: .85rem;
+    --admonition-title-font-size: .85rem;
+}
+
+body,
+body[data-theme="dark"],
+body:not([data-theme="light"]) {
+    --color-link--visited: var(--color-link);
+    --color-link-underline--visited: var(--color-link-underline);
+    --color-link--visited--hover: var(--color-link--hover);
+    --color-link-underline--visited--hover: var(--color-link-underline--hover);
 }
 
 figcaption {
