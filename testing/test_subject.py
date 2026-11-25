@@ -347,3 +347,108 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
     s.imagination.synthesise()
     s.understanding.judge()
     assert s.understanding.schemas["motion"].confidence == 9
+
+
+def test_imagination_borrows_established_schema_across_modes_without_covering_misses(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+    # Quiet baseline in sound so mean/deviation are settled near 0.
+    for t in range(0, 800, 10):
+        env.now_ms = t
+        s.sensibility.receive("sound", 0.0)
+        s.imagination.synthesise()
+
+    # Motion has an established schema expecting a pulse at t=1000 (confidence=5, floor=10 -> 6).
+    s.understanding.schemas["motion"] = subject_mod.Schema(
+        "motion", 500, 1000, confidence=5, can_cover_miss=True
+    )
+
+    # A soft sound pulse (amplitude 8.0, below floor=10.0 but above 6.0) peaks at t=1020.
+    sound_pulses = []
+    for t in range(800, 1200, 10):
+        env.now_ms = t
+        s.sensibility.manifold.update(subject_mod.Impression("sound", t, 8.0 if 990 <= t <= 1020 else 0.0))
+        s.imagination.synthesise()
+        sound_pulses.extend(p for p in s.imagination.pulses if p.mode == "sound")
+
+    assert len(sound_pulses) == 1
+    assert sound_pulses[0].peak_t < 1020
+
+    # When overdue with no sound impression, borrowed schema must NOT fabricate a virtual sound pulse.
+    env.now_ms = 1150
+    s.sensibility.manifold.update(subject_mod.Impression("sound", 1150, 0.0))
+    s.imagination.synthesise()
+    assert [p for p in s.imagination.pulses if p.mode == "sound"] == []
+
+
+def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+
+    # Feed 8 synchronous beats at 500 ms intervals for motion and sound.
+    for i in range(8):
+        t = i * 500
+        env.now_ms = t
+        s.imagination.pulses = [
+            subject_mod.Pulse("motion", t, t, 1500),
+            subject_mod.Pulse("sound", t, t, 50),
+        ]
+        s.understanding.judge()
+
+    # Individual schemas reach confidence 6 (beats 2..7), while intermodal reaches 5 (beats 3..7).
+    assert s.understanding.schemas["motion"].confidence == 6
+    assert s.understanding.schemas["sound"].confidence == 6
+    inter = s.understanding.intermodal_schemas[("motion", "sound")]
+    assert inter.confidence == 5
+    assert inter.expected_t == 4000
+
+    # At t=4000, columns 0, 1, and 2 all flash together at CONFIDENCE_BRIGHTNESS.
+    env.now_ms = 3950
+    s.expression.draw()
+    assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
+
+    env.now_ms = 4000
+    s.expression.draw()
+    assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
+    assert [env.pixels[row][1] for row in range(5)] == [9, 9, 9, 9, 9]
+    assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]
+
+    # If sound drops out while motion continues, intermodal resets even though motion stays confident.
+    env.now_ms = 4000
+    s.imagination.pulses = [subject_mod.Pulse("motion", 4000, 4000, 1500)]
+    s.understanding.judge()
+
+    env.now_ms = 4150
+    s.imagination.pulses = []
+    s.understanding.judge()
+    assert ("motion", "sound") not in s.understanding.intermodal_schemas
+    assert s.understanding.schemas["motion"].confidence == 7
+
+    s.expression.draw()
+    assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
+
+
+def test_expression_flashes_when_confirmed_beat_arrives_slightly_early(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+
+    # Build sound confidence to PLEASURE_CONFIDENCE (5) with 500 ms beats (expected_t -> 3500).
+    for i in range(7):
+        t = i * 500
+        env.now_ms = t
+        s.imagination.pulses = [subject_mod.Pulse("sound", t, t, 50)]
+        s.understanding.judge()
+    assert s.understanding.schemas["sound"].confidence == 5
+    assert s.understanding.schemas["sound"].expected_t == 3500
+
+    # Next beat lands 10 ms early (peak_t=3490, emitted at now=3495 before expected_t=3500).
+    env.now_ms = 3495
+    s.imagination.pulses = [subject_mod.Pulse("sound", 3485, 3490, 50)]
+    s.understanding.judge()
+    s.expression.draw()
+
+    assert s.understanding.schemas["sound"].confidence == 6
+    assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]

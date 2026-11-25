@@ -2,6 +2,9 @@
 A walk through the code step-by-step
 ====================================
 
+Assembling the pieces of the ``Subject``
+========================================
+
 At the entry-point, a ``Subject`` is created::
 
     if __name__ == "__main__":
@@ -9,7 +12,7 @@ At the entry-point, a ``Subject`` is created::
 
 It's created along with its powers, i.e. the faculties:
 
-.. code-block:: python
+..  code-block:: python
     :emphasize-lines: 3-5
 
     class Subject:
@@ -18,9 +21,12 @@ It's created along with its powers, i.e. the faculties:
             self.imagination = Imagination(self)
             self.understanding = Understanding(self)
 
+``Sensibility``
+===============
+
 ``Sensibility``'s ``__init__()`` creates a ``Manifold`` instance:
 
-.. code-block:: python
+..  code-block:: python
     :emphasize-lines: 4
 
     class Sensibility:
@@ -28,11 +34,16 @@ It's created along with its powers, i.e. the faculties:
             ...
             self.manifold = Manifold()
 
-in which impressions will be received. ``Manifold.impressions`` is a dictionary; when populated it will contain a key for each sense and a corresponding ``Impression`` ``namedtuple`` as its value.
+in which impressions will be received. ``Manifold.impressions`` is a dictionary; when populated it will contain a key for each sense and a corresponding :ref:`impression` as its value.
+
+.. _filters:
+
+Filters
+-------
 
 Filters are then created on Sensibility, one for each sensory mode:
 
-.. code-block:: python
+..  code-block:: python
     :emphasize-lines: 5-7
 
     class Sensibility:
@@ -46,9 +57,12 @@ Filters are then created on Sensibility, one for each sensory mode:
 
 Each filter provides smoothing of sensory signals at the organic level.
 
-Next, ``Subject`` creates its ``Imagination``, which sets up a ``PulseSynthesiser`` for each sensory mode:
+``Imagination``
+===============
 
-.. code-block:: python
+Next, ``Subject`` creates its ``Imagination``, which sets up a :ref:`pulsesynthesiser` for each sensory mode:
+
+..  code-block:: python
     :emphasize-lines: 5-7
 
     class Imagination:
@@ -60,7 +74,12 @@ Next, ``Subject`` creates its ``Imagination``, which sets up a ``PulseSynthesise
                 "light": PulseSynthesiser(),
             }
 
-At present, we only admit of one kind of event: ``Pulse``. Each ``PulseSynthesiser`` is there to apprehend discrete events in that sense's stream of impressions, calibrated to the character of the sensor.
+At present, we only admit of one kind of event: :ref:`pulse`. Each ``PulseSynthesiser`` is there to apprehend discrete events in that sense's stream of impressions, calibrated to the character of the sensor.
+
+:ref:`More about PulseSynthesisers <pulsesynthesiser>`.
+
+``Understanding``
+=================
 
 ``Understanding`` is created next, with a rule for each sensory mode:
 
@@ -80,7 +99,7 @@ A rule recognises a certain kind of formal pattern. ``EqualityOfInterval`` is cu
 
 ``Subject`` also sets up ``Expression``, which communicates the internal states and judgements of the subject—via the built-in 5×5 display (one column per sense), and later over radio:
 
-.. code-block:: python
+..  code-block:: python
     :emphasize-lines: 4
 
     class Subject:
@@ -88,19 +107,14 @@ A rule recognises a certain kind of formal pattern. ``EqualityOfInterval`` is cu
             ...
             self.expression = Expression(self)
 
-At this point the Subject is fully assembled, according to the definitions in the code, but it is as it were static - it's not yet in motion. The next line:
+.. _subject-attend-generator:
 
-.. code-block:: python
-    :emphasize-lines: 4
+The ``Subject.attend()`` generator
+===================================
 
-    class Subject:
-        def __init__(self):
-            ...
-            self.active = self.attend()
+At this point the ``Subject`` is fully assembled, according to the definitions in the code, but it is inert. The final line in ``Subject.__init__()`` invokes ``Subject.attend()``. This contains the Python generator that will successively call the key powers of each of the subject's faculties:
 
-invokes ``Subject.attend()``, which contains the subject's existence and activity in time, in a Python generator that successively calls the key powers of each of the subject's faculties:
-
-.. code-block:: python
+..  code-block:: python
 
     def attend(self):
         while True:
@@ -110,3 +124,66 @@ invokes ``Subject.attend()``, which contains the subject's existence and activit
             self.expression.draw()
 
             yield
+
+The "world loop"
+================
+
+Next the code enters the "world loop". Two things occur here. The world’s objects first ``affect()`` the subject’s ``Sensibility``, delivering fresh readings from the micro:bit’s sensors. Then, ``next(subject.active)`` advances the generator to its first cycle.
+
+..  code-block:: python
+    :emphasize-lines: 4-6
+
+    if __name__ == "__main__":
+        subject = Subject()
+
+        while True:
+            affect(subject.sensibility)
+            next(subject.active)
+
+``affect()``
+=============
+
+``affect()`` is a standalone function. It doesn't belong to the subject, it's at the boundary between the subject and its world - it acts on each mode of the subject's sensibility::
+
+    def affect(sensibility):
+        sensibility.receive("sound", microbit.microphone.sound_level())
+        sensibility.receive("light", microbit.display.read_light_level())
+        sensibility.receive("motion", microbit.accelerometer.get_strength())
+
+``Sensibility.receive()``
+=========================
+
+Even so, it is the sensibility that receives the sensory input; even raw sensibility is not simply passive. If a :ref:`filter <filters>` exists for that mode, it will be asked to process ``magnitude`` based on the current time:
+
+..  code-block:: python
+    :emphasize-lines: 3-6
+
+    class Sensibility:
+        def receive(self, mode, magnitude):
+            t = self.t
+            if mode in self.filters:
+                magnitude = self.filters[mode].filter(magnitude, t)
+            self.manifold.update(Impression(mode, t, magnitude))
+
+Then an Impression with the appropriate values will be placed into the manifold, which is to say the ``Manifold.impressions`` dictionary is updated with it:
+
+..  code-block:: python
+    :emphasize-lines: 2-3
+
+    class Manifold:
+        def update(self, impression):
+            self.impressions[impression.mode] = impression
+
+The subject loop
+================
+
+When ``next(subject.active)`` is called in the world loop, we execute the subject loop of the paused :ref:`subject loop <subject-attend-generator>`  generator, starting with ...
+
+``Imagination.synthesise()``
+------------------------------------------------------------
+
+The first time round there will be no active :ref:`Schemas <schema>` from the understanding, so we take a simple path through the code.
+
+For each mode for which it's receiving impressions, ``synthesise()`` will send the sensory datum to :ref:`PulseSynthesise.apprenhend() <apprehend>`.
+
+This (again in the absence of a schema) tracks the signal's movement. When it detects a sufficient downward turn from a peak, it creates and returns a Pulse to ``synthesise()``, which appends it to ``Imagination.pulses``.

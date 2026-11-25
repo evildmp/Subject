@@ -40,3 +40,4 @@ Subject is a way for a computer to experience the same pleasure. It models the K
    kant
    model
    walkthrough
+   structures
