@@ -1,5 +1,5 @@
 ====================================
-A walk through the code step-by-step
+Step-by-step code walk-through
 ====================================
 
 Assembling the pieces of the ``Subject``
@@ -184,6 +184,11 @@ When ``next(subject.active)`` is called in the world loop, we execute the subjec
 
 The first time round there will be no active :ref:`Schemas <schema>` from the understanding, so we take a simple path through the code.
 
-For each mode for which it's receiving impressions, ``synthesise()`` will send the sensory datum to :ref:`PulseSynthesise.apprenhend() <apprehend>`.
+For each mode for which it's receiving impressions, ``synthesise()`` will send the sensory datum to :ref:`PulseSynthesise.apprehend() <apprehend>`.
 
 This (again in the absence of a schema) tracks the signal's movement. When it detects a sufficient downward turn from a peak, it creates and returns a Pulse to ``synthesise()``, which appends it to ``Imagination.pulses``.
+
+``Understanding.judge()``
+-------------------------
+
+Next to be called is ``Understanding.judge()``.

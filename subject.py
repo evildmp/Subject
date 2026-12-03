@@ -1,6 +1,7 @@
 from collections import namedtuple
 import math
 import microbit
+import radio
 import time
 
 
@@ -14,6 +15,19 @@ GRAVITATIONAL_ACCELERATION = 1070.0  # gravity is always present
 # subject's internal state
 
 PLEASURE_CONFIDENCE = 5  # threshold: confidence instances required for pleasure
+RADIO_CHANNEL = 7
+RADIO_EXPIRY = 15000
+RADIO_BPM_TOLERANCE = 12
+RIPPLE_IMAGES = (
+    microbit.Image("00000:00000:00400:00000:00000"),
+    microbit.Image("00000:00000:00900:00000:00000"),
+    microbit.Image("00000:00900:09990:00900:00000"),
+    microbit.Image("00000:09990:09090:09990:00000"),
+    microbit.Image("00000:09990:09990:09990:00000"),
+    microbit.Image("03330:30003:30003:30003:03330"),
+    microbit.Image("09990:90009:90009:90009:09990"),
+    microbit.Image("09990:99999:99999:99999:09990"),
+)
 
 # maximimum sensor values for expression calibration
 
@@ -36,12 +50,11 @@ class Subject:
 
     def __init__(self):
         #  the faculties
-
         self.sensibility = Sensibility(self)
         self.imagination = Imagination(self)
         self.understanding = Understanding(self)
 
-        self.expression = Expression(self)  # not a faculty
+        self.sensus_communis = SensusCommunis(self)
         self.active = self.attend()
 
     # the main subject loop
@@ -51,7 +64,7 @@ class Subject:
             self.imagination.synthesise()
             self.understanding.judge()
             self.understanding.anticipate()
-            self.expression.draw()
+            self.sensus_communis.communicate()
 
             yield
 
@@ -458,6 +471,69 @@ class Schema:
 
     def is_overdue(self, now):
         return now > self.expected_t + self.tolerance * self.interval
+
+
+class SensusCommunis:
+    """Communal sense: expresses the subject's judgements and attends to others."""
+
+    def __init__(self, subject):
+        self.subject = subject
+        self.expression = Expression(subject)
+        self.local_bpm = 0
+        self.heard_bpm = 0
+        self.heard_at = 0
+        self.matched = False
+        self.matched_at = 0
+        self.last_sent_t = None
+        radio.config(channel=RADIO_CHANNEL)
+        radio.on()
+
+    def communicate(self):
+        now = self.subject.sensibility.t
+
+        bpm = 0
+        due_t = None
+        for schema in self.subject.understanding.schemas.values():
+            if schema.confidence >= PLEASURE_CONFIDENCE and schema.interval > 0:
+                bpm = int(60000 / schema.interval + 0.5)
+                if schema.is_due(now):
+                    due_t = schema.expected_t
+                break
+
+        if bpm > 0:
+            if bpm != self.local_bpm or (due_t is not None and due_t != self.last_sent_t):
+                radio.send(str(bpm))
+                if due_t is not None:
+                    self.last_sent_t = due_t
+        elif self.local_bpm > 0:
+            radio.send("0")
+            self.last_sent_t = None
+        self.local_bpm = bpm
+
+        message = radio.receive()
+        if message is not None:
+            try:
+                self.heard_bpm = max(int(message), 0)
+                self.heard_at = now
+            except ValueError:
+                pass
+        if self.heard_bpm and now - self.heard_at > RADIO_EXPIRY:
+            self.heard_bpm = 0
+
+        matched = (
+            self.local_bpm > 0
+            and self.heard_bpm > 0
+            and abs(self.local_bpm - self.heard_bpm) <= RADIO_BPM_TOLERANCE
+        )
+        if matched and not self.matched:
+            self.matched_at = now
+        self.matched = matched
+
+        if self.matched:
+            beats = (now - self.matched_at) * self.local_bpm / 60000.0
+            microbit.display.show(RIPPLE_IMAGES[int(((beats / 2) % 1) * len(RIPPLE_IMAGES))])
+        else:
+            self.expression.draw()
 
 
 class Expression:
