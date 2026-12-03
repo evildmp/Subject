@@ -96,25 +96,30 @@ def test_expression_draws_sensor_bars_confidence_and_pleasure(env):
 
     # Confidence builds bottom-up at 100% (9) and overwrites sensor pixels (5).
     s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 2)
-    s.expression.draw()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [5, 5, 5, 9, 9]
 
     # At confidence 5, pleasure flashes the full column when expected_t falls due.
-    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 5)
+    motion_rule = s.understanding.rules["motion"]
+    motion_rule.interval = 500
+    motion_rule.last_t = 500
+    motion_rule.confidence = 5
     env.now_ms = 950
-    s.expression.draw()
+    s.understanding.anticipate()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [0, 0, 0, 0, 0]
 
     env.now_ms = 1000
-    s.expression.draw()
+    s.understanding.anticipate()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
 
     env.now_ms = 1079
-    s.expression.draw()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
 
     env.now_ms = 1080
-    s.expression.draw()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [0, 0, 0, 0, 0]
 
 
@@ -146,49 +151,59 @@ def test_replay_baseline_datasets_produce_no_pulses(env):
         assert pulses == [], (filename, pulses)
 
 
-def test_equality_of_interval_steady_pulses_build_confidence(env):
+def test_periodicity_steady_pulses_build_confidence(env):
     import subject as subject_mod
 
-    rule = subject_mod.EqualityOfInterval("motion")
-    assert rule.apply_rule(subject_mod.Pulse("motion", 0, 100, 1500), 120) is None
+    rule = subject_mod.Periodicity("motion")
+    rule.apply_rule(subject_mod.Pulse("motion", 0, 100, 1500), 120)
+    assert rule.make_schema() is None
 
-    exp1 = rule.apply_rule(subject_mod.Pulse("motion", 500, 600, 1500), 620)
+    rule.apply_rule(subject_mod.Pulse("motion", 500, 600, 1500), 620)
+    exp1 = rule.make_schema()
     assert exp1.mode == "motion"
     assert exp1.interval == 500
     assert exp1.expected_t == 1100
     assert exp1.confidence == 0
 
-    exp2 = rule.apply_rule(subject_mod.Pulse("motion", 1000, 1100, 1500), 1120)
+    rule.apply_rule(subject_mod.Pulse("motion", 1000, 1100, 1500), 1120)
+    exp2 = rule.make_schema()
     assert exp2.confidence == 1
     assert exp2.interval == 500
     assert exp2.expected_t == 1600
 
-    exp3 = rule.apply_rule(subject_mod.Pulse("motion", 1500, 1620, 1500), 1640)
+    rule.apply_rule(subject_mod.Pulse("motion", 1500, 1620, 1500), 1640)
+    exp3 = rule.make_schema()
     assert exp3.confidence == 2
     assert exp3.interval == 510
 
 
-def test_equality_of_interval_irregular_pulses_do_not_build_confidence(env):
+def test_periodicity_irregular_pulses_do_not_build_confidence(env):
     import subject as subject_mod
 
-    rule = subject_mod.EqualityOfInterval("motion")
+    rule = subject_mod.Periodicity("motion")
     times = [100, 600, 1500, 1800, 2700]
-    exps = [rule.apply_rule(subject_mod.Pulse("motion", t - 20, t, 1500), t + 20) for t in times]
+    exps = []
+    for t in times:
+        rule.apply_rule(subject_mod.Pulse("motion", t - 20, t, 1500), t + 20)
+        exps.append(rule.make_schema())
     assert all(e is None or e.confidence == 0 for e in exps)
 
 
-def test_equality_of_interval_lapses_when_overdue(env):
+def test_periodicity_lapses_when_overdue(env):
     import subject as subject_mod
 
-    rule = subject_mod.EqualityOfInterval("motion")
+    rule = subject_mod.Periodicity("motion")
     rule.apply_rule(subject_mod.Pulse("motion", 0, 100, 1500), 120)
-    exp = rule.apply_rule(subject_mod.Pulse("motion", 500, 600, 1500), 620)
+    rule.apply_rule(subject_mod.Pulse("motion", 500, 600, 1500), 620)
+    exp = rule.make_schema()
     assert exp.expected_t == 1100
 
     # Still within tolerance (1100 + 0.2 * 500 = 1200)
-    assert rule.apply_rule(None, 1150) is not None
+    rule.apply_rule(None, 1150)
+    assert rule.make_schema() is not None
     # Past deadline -> lapses
-    assert rule.apply_rule(None, 1201) is None
+    rule.apply_rule(None, 1201)
+    assert rule.make_schema() is None
     assert rule.confidence == 0
 
 
@@ -214,7 +229,7 @@ def test_understanding_recognises_jumping_and_rejects_handling(env):
 
     assert max_confidence(env, "jumping_90bpm.csv", "strength", "motion", "motion") >= 10
     assert max_confidence(env, "jumping_150bpm.csv", "strength", "motion", "motion") >= 20
-    assert max_confidence(env, "everyday_handling.csv", "strength", "motion", "motion") < subject_mod.PLEASURE_CONFIDENCE
+    assert max_confidence(env, "everyday_handling.csv", "strength", "motion", "motion") < subject_mod.Schema.PLEASURE_CONFIDENCE
 
 
 def test_understanding_recognises_sound_120bpm(env):
@@ -238,13 +253,16 @@ def test_understanding_anticipates_due_schema_once(env):
     _ = s.sensibility.t
 
     # Unconfirmed schema (confidence == 0) does not trigger anticipation.
-    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 0)
+    motion_rule = s.understanding.rules["motion"]
+    motion_rule.interval = 500
+    motion_rule.last_t = 500
+    motion_rule.confidence = 0
     env.now_ms = 1000
     s.understanding.anticipate()
     assert s.understanding.anticipated == {}
 
     # Confirmed schema (confidence >= 1) fires once when now >= expected_t.
-    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 1)
+    motion_rule.confidence = 1
     env.now_ms = 999
     s.understanding.anticipate()
     assert s.understanding.anticipated == {}
@@ -295,6 +313,7 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
         env.now_ms = i * 500
         s.imagination.pulses = [subject_mod.Pulse("motion", env.now_ms, env.now_ms, 1500)]
         s.understanding.judge()
+        s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
     assert s.understanding.schemas["motion"].expected_t == 3500
 
@@ -304,6 +323,7 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
     assert len(s.imagination.pulses) == 1
     assert s.imagination.pulses[0].peak_t == 3500
     s.understanding.judge()
+    s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
     assert s.understanding.schemas["motion"].expected_t == 4000
 
@@ -312,6 +332,7 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
         env.now_ms = t
         s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
         s.understanding.judge()
+        s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 8
 
     # Miss beat at 5500 (only 3 real beats since last miss) -> resets confidence to 0.
@@ -319,6 +340,7 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
     s.imagination.synthesise()
     assert s.imagination.pulses == []
     s.understanding.judge()
+    s.understanding.anticipate()
     assert "motion" not in s.understanding.schemas
     assert rule.confidence == 0
 
@@ -328,12 +350,14 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
         env.now_ms = t
         s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
         s.understanding.judge()
+        s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
 
     # First miss at 9500 covered.
     env.now_ms = 9601
     s.imagination.synthesise()
     s.understanding.judge()
+    s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
 
     # Four real beats (10000, 10500, 11000, 11500).
@@ -341,6 +365,7 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
         env.now_ms = t
         s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
         s.understanding.judge()
+        s.understanding.anticipate()
 
     # Second miss at 12000 -> covered again after 4 real beats.
     env.now_ms = 12101
@@ -396,6 +421,7 @@ def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
             subject_mod.Pulse("sound", t, t, 50),
         ]
         s.understanding.judge()
+        s.understanding.anticipate()
 
     # Individual schemas reach confidence 6 (beats 2..7), while intermodal reaches 5 (beats 3..7).
     assert s.understanding.schemas["motion"].confidence == 6
@@ -406,11 +432,12 @@ def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
 
     # At t=4000, columns 0, 1, and 2 all flash together at CONFIDENCE_BRIGHTNESS.
     env.now_ms = 3950
-    s.expression.draw()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
 
     env.now_ms = 4000
-    s.expression.draw()
+    s.understanding.anticipate()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
     assert [env.pixels[row][1] for row in range(5)] == [9, 9, 9, 9, 9]
     assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]
@@ -419,14 +446,16 @@ def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
     env.now_ms = 4000
     s.imagination.pulses = [subject_mod.Pulse("motion", 4000, 4000, 1500)]
     s.understanding.judge()
+    s.understanding.anticipate()
 
     env.now_ms = 4150
     s.imagination.pulses = []
     s.understanding.judge()
+    s.understanding.anticipate()
     assert ("motion", "sound") not in s.understanding.intermodal_schemas
     assert s.understanding.schemas["motion"].confidence == 7
 
-    s.expression.draw()
+    s.sensus_communis.expression.draw()
     assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
 
 
@@ -441,6 +470,7 @@ def test_expression_flashes_when_confirmed_beat_arrives_slightly_early(env):
         env.now_ms = t
         s.imagination.pulses = [subject_mod.Pulse("sound", t, t, 50)]
         s.understanding.judge()
+        s.understanding.anticipate()
     assert s.understanding.schemas["sound"].confidence == 5
     assert s.understanding.schemas["sound"].expected_t == 3500
 
@@ -448,7 +478,58 @@ def test_expression_flashes_when_confirmed_beat_arrives_slightly_early(env):
     env.now_ms = 3495
     s.imagination.pulses = [subject_mod.Pulse("sound", 3485, 3490, 50)]
     s.understanding.judge()
-    s.expression.draw()
+    s.understanding.anticipate()
+    s.sensus_communis.expression.draw()
 
     assert s.understanding.schemas["sound"].confidence == 6
     assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]
+
+
+def test_sensus_communis_configures_radio_and_exchanges_tempo(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+    assert env.radio_channel == subject_mod.RADIO_CHANNEL
+    assert env.radio_on is True
+
+    # Sending: pleasure at 120 BPM (500 ms) sends "120" and "0" when pleasure ends.
+    env.now_ms = 1000
+    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 5)
+    s.sensus_communis.communicate()
+    assert env.radio_sent == ["120"]
+
+    s.understanding.schemas.clear()
+    env.now_ms = 1200
+    s.sensus_communis.communicate()
+    assert env.radio_sent == ["120", "0"]
+
+    # Receiving: hears "120" and expires after RADIO_EXPIRY.
+    env.radio_inbox.append("120")
+    env.now_ms = 2000
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.heard_bpm == 120
+
+    env.now_ms = 2000 + subject_mod.RADIO_EXPIRY + 1
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.heard_bpm == 0
+
+
+def test_sensus_communis_plays_ripple_when_tempos_match(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 3000, 5)
+    env.radio_inbox.append("125")
+
+    # Match at t=3000 (120 vs 125 BPM, within RADIO_BPM_TOLERANCE=12) -> frame 0 (center dot 4).
+    env.now_ms = 3000
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.matched is True
+    assert env.pixels[2][2] == 4
+    assert env.pixels[0][0] == 0
+
+    # Halfway through 2 beats (1 full 500 ms beat later, t=3500) -> frame 4 (3x3 block at 9).
+    env.now_ms = 3500
+    s.sensus_communis.communicate()
+    assert env.pixels[1][1] == 9
+    assert env.pixels[2][2] == 9
