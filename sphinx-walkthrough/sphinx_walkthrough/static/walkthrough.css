@@ -1,0 +1,209 @@
+.walkthrough-start {
+    margin-bottom: 1.25rem;
+}
+
+.walkthrough-heading {
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+}
+
+.walkthrough-step {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    scroll-margin-top: 2rem;
+}
+
+.walkthrough-step.has-prev-link {
+    margin-top: 2.5rem;
+}
+
+.walkthrough-step-title {
+    font-size: 1rem;
+    font-weight: 400;
+    margin: 0;
+}
+
+.walkthrough-step-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.walkthrough-numeral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6em;
+    height: 1.6em;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9em;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.walkthrough-nav {
+    display: none;
+}
+
+.walkthrough-floating-link {
+    position: absolute;
+    display: inline-block;
+    padding: 0.2em 0.65em;
+    border-radius: 999px;
+    border: 1px solid var(--color-background-border, #ccc);
+    background: var(--color-background-secondary, #f5f5f5);
+    color: var(--color-foreground-primary, #111);
+    font-family: var(--font-stack--secondary, sans-serif);
+    font-size: 0.78em;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    z-index: 101;
+}
+
+.walkthrough-floating-link:hover {
+    background: var(--color-background-hover, #e9e9e9);
+    text-decoration: none;
+}
+
+.walkthrough-item {
+    transition: opacity 0.15s ease;
+}
+
+.walkthrough-item.is-dimmed {
+    opacity: 0.55;
+}
+
+.walkthrough-step.is-dimmed {
+    opacity: 0.35;
+}
+
+.walkthrough-code.has-next-link .highlight,
+.walkthrough-code.has-next-link pre {
+    margin-bottom: 0;
+}
+
+.walkthrough-item.has-next-link {
+    margin-bottom: 2.75rem;
+}
+
+.walkthrough-prose:not(.is-active-step) {
+    display: none;
+}
+
+.walkthrough-item.is-active-step {
+    opacity: 1;
+}
+
+.walkthrough-code .hll:not(.is-hl-active) {
+    background-color: transparent;
+}
+
+.walkthrough-code-line {
+    display: inline;
+}
+
+.walkthrough-code-line.is-hidden-line {
+    display: none;
+}
+
+.walkthrough-code-line.is-dimmed-line {
+    opacity: 0.45;
+}
+
+.walkthrough-ellipsis {
+    display: block;
+    color: var(--color-foreground-muted, #888);
+    padding-left: 3.5em;
+    user-select: none;
+}
+
+.walkthrough-code.is-active-step:has(+ .walkthrough-code.is-active-step) {
+    margin-bottom: 0;
+}
+
+.walkthrough-code.is-active-step:has(+ .walkthrough-code.is-active-step) .highlight,
+.walkthrough-code.is-active-step:has(+ .walkthrough-code.is-active-step) pre {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.walkthrough-code.is-active-step + .walkthrough-code.is-active-step {
+    margin-top: 0;
+}
+
+.walkthrough-code.is-active-step + .walkthrough-code.is-active-step .highlight,
+.walkthrough-code.is-active-step + .walkthrough-code.is-active-step pre {
+    margin-top: 0;
+    padding-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.walkthrough-chooser {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: max-content;
+    max-width: 24rem;
+    padding: 0.35rem;
+    background: var(--color-background-primary, #fff);
+    border: 1px solid var(--color-background-border, #ccc);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.walkthrough-chooser-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 4px;
+    text-decoration: none;
+    color: inherit;
+    font-size: 0.88em;
+}
+
+.walkthrough-chooser-item:hover {
+    background: var(--color-background-hover, rgba(0, 0, 0, 0.06));
+    text-decoration: none;
+}
+
+.walkthrough-chooser .walkthrough-numeral {
+    width: 1.45em;
+    height: 1.45em;
+    font-size: 0.8em;
+    margin-right: 0;
+}
+
+.walkthrough-chooser-title {
+    font-weight: 600;
+}
+
+.walkthrough-connector {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.walkthrough-connector path {
+    fill: none;
+    stroke: var(--color-foreground-secondary, #555);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.walkthrough-connector polygon {
+    fill: var(--color-foreground-secondary, #555);
+}

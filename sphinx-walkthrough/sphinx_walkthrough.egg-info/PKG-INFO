@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: sphinx-walkthrough
+Version: 0.1.0
+Summary: A Sphinx extension for interactive step-by-step code walkthroughs
+Requires-Python: >=3.9
+Description-Content-Type: text/x-rst
+Requires-Dist: sphinx>=7.0
+Provides-Extra: test
+Requires-Dist: pytest>=7.0; extra == "test"
+
+==================
+sphinx-walkthrough
+==================
+
+A Sphinx extension providing the ``walkthrough`` directive for step-by-step
+guided code walkthroughs over a Python source file.
