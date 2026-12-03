@@ -16,6 +16,14 @@ An ``Impression`` is the basic unit of ``Sensibility``, representing a single fi
 
 A ``Pulse`` represents a discrete event apprehended by ``Imagination`` from a stream of ``Impression``\ s. It's a ``namedtuple`` that records the mode, start timestamp, peak timestamp, and peak magnitude.
 
+
+.. _pulses:
+
+``Imagination.pulses``
+======================
+
+A list of pulses for the duration of one cycle of the subject loop; set to ``[]`` in ``Imagination.synthesise()``, and then populated with any pulses created in :ref:`PulseSynthesiser.apprehend() <apprehend>`.
+
 .. _pulsesynthesiser:
 
 ``PulseSynthesiser``
@@ -44,7 +52,7 @@ It maintains a running ``mean`` and ``deviation`` that adapt over ``time_constan
 
 A ``Schema`` mediates representation between ``Understanding`` and ``Imagination``, by translating an active rule into concrete conditions in time.
 
-For example, an ``EqualityOfInterval`` rule could contain an abstract temporal relation: "beats repeat every 500 ms." ``Schema`` translates that into something concrete that ``Imagination`` can work with: "The next beat is due at 2500 ms (±100 ms). During the period 2400–2600 ms, ``PulseSynthesiser`` should relax its threshold for accepting something as a beat, because that has already happened three times in a row and confidence that it's a real pattern is growing."
+For example, a ``Periodicity`` rule could contain an abstract temporal relation: "beats repeat every 500 ms." ``Schema`` translates that into something concrete that ``Imagination`` can work with: "The next beat is due at 2500 ms (±100 ms). During the period 2400–2600 ms, ``PulseSynthesiser`` should relax its threshold for accepting something as a beat, because that has already happened three times in a row and confidence that it's a real pattern is growing."
 
 It affects:
 

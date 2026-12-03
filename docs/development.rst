@@ -40,7 +40,7 @@ Hardware and clock stubs
 Unit and dataset replay tests
 -----------------------------
 
-* **Unit tests** exercise ``Subject``, ``Sensibility`` (``Manifold`` and ``LowPassFilter``), ``PulseSynthesiser``, ``EqualityOfInterval`` (``apply_rule()``), ``Understanding``, and ``Expression`` against synthetic inputs (quiet baselines, single pulses, steady/irregular intervals, overdue lapse, and display output).
+* **Unit tests** exercise ``Subject``, ``Sensibility`` (``Manifold`` and ``LowPassFilter``), ``PulseSynthesiser``, ``Periodicity`` (``apply_rule()``), ``Understanding``, and ``Expression`` against synthetic inputs (quiet baselines, single pulses, steady/irregular intervals, overdue lapse, and display output).
 * **Dataset replay tests** read recorded CSV files from ``datasets/``, set the fake clock to each row's ``t_ms``, feed samples through ``affect()`` and ``next(subject.active)``, and check detected pulses and ``Understanding`` confidence against beat tempos, handling, and baseline silence/rest expectations:
 
   * Tempo and handling checks (``test_replay_motion_90bpm``, ``test_replay_motion_150bpm``, ``test_understanding_recognises_jumping_and_rejects_handling``):

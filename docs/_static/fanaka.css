@@ -23,6 +23,71 @@ body:not([data-theme="light"]) {
     --color-link-underline--visited: var(--color-link-underline);
     --color-link--visited--hover: var(--color-link--hover);
     --color-link-underline--visited--hover: var(--color-link-underline--hover);
+    --color-sidebar-link-text: var(--color-foreground-primary);
+    --color-sidebar-link-text--top-level: var(--color-foreground-primary);
+}
+
+h2 { font-size: 1.5em; }
+h3 { font-size: 1.25em; }
+h4 { font-size: 1.1em; }
+h5 { font-size: 1em; }
+h6 { font-size: 0.9em; }
+
+.walkthrough-step.is-active-step .walkthrough-numeral {
+    background: #E95420;
+}
+
+.image-row {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+    margin: 1.5rem 0;
+}
+
+.image-row figure {
+    flex: 1;
+    margin: 0;
+}
+
+.image-row img {
+    width: 100%;
+    height: auto;
+}
+
+figure.figure-side {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin: 1.5rem 0;
+}
+
+figure.figure-side > img,
+figure.figure-side > a {
+    flex: 0 0 48%;
+    max-width: 48%;
+}
+
+figure.figure-side > a > img {
+    width: 100%;
+    height: auto;
+}
+
+figure.figure-side > figcaption {
+    flex: 1;
+    text-align: left;
+}
+
+@media only screen and (max-width: 36em) {
+    figure.figure-side {
+        flex-direction: column;
+    }
+
+    figure.figure-side > img,
+    figure.figure-side > a {
+        flex: none;
+        max-width: 100%;
+    }
 }
 
 figcaption {

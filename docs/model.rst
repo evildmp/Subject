@@ -61,7 +61,7 @@ A ``PulseSynthesiser`` gives us events in time, in which the most recent events 
 The understanding
 -----------------
 
-The ``Imagination`` gives us representations as events in time; the ``Understanding`` brings them under a rule. The only rule available so far is ``EqualityOfInterval``, in which pulses can be recognised as a regular series.
+The ``Imagination`` gives us representations as events in time; the ``Understanding`` brings them under a rule. The only rule available so far is ``Periodicity``, in which pulses can be recognised as a regular series.
 
 First, ``Understanding.judge()`` applies the rules to the representations in the imagination. That allows it to recognise the series, but also to ``anticipate()`` the next pulse, according to the same rule.
 
