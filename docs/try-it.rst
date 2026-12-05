@@ -7,9 +7,14 @@ It could hardly be easier to get started with Subject; all you do is flash the c
 Flashing the micro:bit
 ======================
 
-The simplest option is to copy build.py into https://python.microbit.org/v/3 running on a browser that support USB access (such as Chrome or Edge, but not Safari), and **Send to micro:bit**. ``build/subject.py`` is a version of subject.py with the comments stripped out, otherwise it would be too large.
+The simplest option is to copy `the compressed version of subject.py <https://github.com/evildmp/Subject/blob/main/build/subject.py>`_ into the `micro:bit Python editor <https://python.microbit.org/v/3>`_ running on a browser that supports WebUSB (such as Chrome or Edge, but not Safari), and **Send to micro:bit**.
 
-Then you shake the micro:bit regularly, preferably in time to music, and it enjoys it. You can see that because it will express its aesthetic pleasure on the built-in display.
+``build/subject.py`` is a version of ``subject.py`` with the comments stripped out, otherwise it would be too large.
+
+The experience of aesthetic pleasure
+====================================
+
+Then you shake the micro:bit regularly, preferably in time to music, and it enjoys it. You can tell that it enjoys it because it expresses its aesthetic pleasure on the built-in display.
 
 The micro:bit only has 128KB RAM so the music has to be extremely simple - in fact, a clap or metronome works best. It's up to you to work out what kind of sound and motion it responds to.
 

@@ -27,6 +27,7 @@ body:not([data-theme="light"]) {
     --color-sidebar-link-text--top-level: var(--color-foreground-primary);
 }
 
+h1 { font-size: 2em; }
 h2 { font-size: 1.5em; }
 h3 { font-size: 1.25em; }
 h4 { font-size: 1.1em; }
@@ -40,13 +41,20 @@ h6 { font-size: 0.9em; }
 .image-row {
     display: flex;
     gap: 1.5rem;
-    align-items: flex-start;
+    align-items: stretch;
     margin: 1.5rem 0;
 }
 
 .image-row figure {
     flex: 1;
     margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.image-row figure > a,
+.image-row figure > img {
+    margin: auto 0;
 }
 
 .image-row img {

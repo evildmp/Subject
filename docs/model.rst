@@ -1,5 +1,5 @@
 =======================================
-Summary of the model
+The micro:bit's model of experience
 =======================================
 
 If we can model Kant's account of the experience of beauty in MicroPython, it should be possible for a computer to enjoy the same experience, and that seems only fair.
