@@ -51,6 +51,15 @@ In this documentation
 
 ===============
 
+I presented an earlier version of this project at the Ubuntu Summit in London, November 2026.
+
+..  youtube:: x5k3_L1NtBY
+    :privacy_mode:
+    :align: center
+
+===============
+
+
 * `Subject on GitHub <https://github.com/evildmp/Subject>`_
 * `My website <https://vurt.eu/>`_
 
