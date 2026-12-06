@@ -35,8 +35,8 @@ RADIO_EXPIRY = 15000
 RADIO_BPM_TOLERANCE = 12
 
 # the forms of sensory impression and discrete representations in the imagination
-Impression = namedtuple("Impression", ("mode", "t", "magnitude"))
-Pulse = namedtuple("Pulse", ("mode", "start_t", "peak_t", "peak"))
+Impression = namedtuple("Impression", ("mode", "time", "magnitude"))
+Pulse = namedtuple("Pulse", ("mode", "start_time", "peak_time", "peak"))
 
 
 class Subject:
@@ -77,15 +77,15 @@ class Sensibility:
         }
 
     @property
-    def t(self):
+    def time(self):
         """Current time in milliseconds; time is the form of sensibility."""
         return time.ticks_ms()
 
     def receive(self, mode, magnitude):
-        t = self.t
+        time = self.time
         if mode in self.filters:
-            magnitude = self.filters[mode].filter(magnitude, t)
-        self.manifold.update(Impression(mode, t, magnitude))
+            magnitude = self.filters[mode].filter(magnitude, time)
+        self.manifold.update(Impression(mode, time, magnitude))
 
 
 class Manifold:
@@ -107,18 +107,18 @@ class LowPassFilter:
         # decay rate per ms, modelled on simple resistor/capacitor filter circuit
         self.decay_rate = 2 * math.pi * cutoff / 1000.0
         self.y = None
-        self.last_t = None
+        self.last_time = None
 
-    def filter(self, x, t):
+    def filter(self, x, time):
         if self.y is None:
             self.y = x
         else:
-            dt = t - self.last_t
+            dt = time - self.last_time
             # smoothing factor alpha determined by decay rate/time since last sample; the
             # time delta and decay_rate are combined in an exponential function
             alpha = 1 - math.exp(-self.decay_rate * dt)
             self.y += alpha * (x - self.y)
-        self.last_t = t
+        self.last_time = time
         return self.y
 
 
@@ -141,7 +141,7 @@ class Imagination:
         self.pulses = []  # set of pulses across senses, for this cycle
 
     def synthesise(self):
-        now = self.subject.sensibility.t
+        now = self.subject.sensibility.time
         impressions = self.subject.sensibility.manifold.impressions
         schemas = self.subject.understanding.schemas
 
@@ -175,7 +175,7 @@ class Imagination:
                     and local_schema.is_overdue(now)
                 ):  # cover a missed pulse
                     pulse = Pulse(
-                        mode, local_schema.expected_t, local_schema.expected_t, 0
+                        mode, local_schema.expected_time, local_schema.expected_time, 0
                     )
                 if pulse is not None:
                     self.pulses.append(pulse)
@@ -191,31 +191,31 @@ class PulseSynthesiser:
         self.min_impulse = min_impulse
         self.mean = None
         self.deviation = 0.0
-        self.last_t = None
+        self.last_time = None
         self.in_pulse = False
         self.emitted = False
-        self.start_t = None
-        self.peak_t = None
+        self.start_time = None
+        self.peak_time = None
         self.peak = None
         self.impulse = 0.0
 
     def apprehend(self, impression, schema=None):
-        t, x = impression.t, impression.magnitude
+        time, x = impression.time, impression.magnitude
         if self.mean is None:
             self.mean = x
-            self.last_t = t
+            self.last_time = time
             return None
 
-        dt = max(0, t - self.last_t)
+        dt = max(0, time - self.last_time)
         alpha = 1 - math.exp(-self.decay_rate * dt)
-        self.last_t = t
+        self.last_time = time
 
         delta = x - self.mean
         self.mean += alpha * delta
         self.deviation += alpha * (abs(delta) - self.deviation)
 
         # relax floor while expecting
-        gain = schema.gain() if (schema is not None and schema.agrees(t)) else 0.0
+        gain = schema.gain() if (schema is not None and schema.agrees(time)) else 0.0
         eff_floor = self.floor * (1.0 - 0.4 * gain)
         # relax impulse while expecting
         eff_min_impulse = self.min_impulse * (1.0 - 0.4 * gain)
@@ -229,8 +229,8 @@ class PulseSynthesiser:
                     True  # so next iteration knows we have a potential pulse
                 )
                 self.emitted = False
-                self.start_t = t
-                self.peak_t = t
+                self.start_time = time
+                self.peak_time = time
                 self.peak = x
                 self.impulse = 0.0
             return None
@@ -241,17 +241,17 @@ class PulseSynthesiser:
         if not self.emitted:  # it's a potential pulse only at this stage
             if x > self.peak:
                 self.peak = x
-                self.peak_t = t
+                self.peak_time = time
             # if impulse is big enough, signal is coming down from the peak: confirm pulse
             elif (
                 self.peak - x >= 0.25 * threshold or x - self.mean < 0.5 * threshold
             ) and self.impulse >= eff_min_impulse:
                 self.emitted = True  # confirm as pulse
-                # nudge toward expected_t if we habe a schema
-                peak_t = (
-                    schema.pull_time(self.peak_t) if schema is not None else self.peak_t
+                # nudge toward expected_time if we habe a schema
+                peak_time = (
+                    schema.pull_time(self.peak_time) if schema is not None else self.peak_time
                 )
-                pulse = Pulse(impression.mode, self.start_t, peak_t, self.peak)
+                pulse = Pulse(impression.mode, self.start_time, peak_time, self.peak)
 
         if x - self.mean < 0.5 * threshold:  # pulse is over/potential pulse has failed
             self.in_pulse = False
@@ -273,15 +273,15 @@ class Understanding:
         }
         self.schemas = {}
         self.intermodal_rules = {
-            ("motion", "sound"): InterModalEquality("motion", "sound"),
+            ("motion", "sound"): Unison("motion", "sound"),
         }
         self.intermodal_schemas = {}
         self.anticipated = {}
-        self.last_anticipated_t = {}
+        self.last_anticipated_time = {}
 
     def judge(self):
         """Evaluates pulses that have already occurred usung rules."""
-        now = self.subject.sensibility.t
+        now = self.subject.sensibility.time
         pulses_by_mode = {p.mode: p for p in self.subject.imagination.pulses}
 
         # apply any applicable per-sense rules to what's in Imagination.pulses
@@ -295,7 +295,7 @@ class Understanding:
 
     def anticipate(self):
         """Projects forward by creating new schemas."""
-        now = self.subject.sensibility.t
+        now = self.subject.sensibility.time
 
         # Publish active schemas from the rules that currently hold, for Imagination
         self.schemas = {}
@@ -317,9 +317,9 @@ class Understanding:
         ):
             if (
                 schema.is_due(now)
-                and self.last_anticipated_t.get(key) != schema.expected_t
+                and self.last_anticipated_time.get(key) != schema.expected_time
             ):
-                self.last_anticipated_t[key] = schema.expected_t
+                self.last_anticipated_time[key] = schema.expected_time
                 self.anticipated[key] = schema
 
 
@@ -334,11 +334,11 @@ class Periodicity:
         self.tolerance = tolerance
         self.min_interval = min_interval
         self.max_interval = max_interval
-        self.last_t = None
+        self.last_time = None
         self.interval = None
         self.confidence = 0
         self.beats_since_miss = 4
-        self.confirmed_t = None
+        self.confirmed_time = None
 
     def make_schema(self):
         if self.interval is None:
@@ -350,22 +350,22 @@ class Periodicity:
         return Schema(
             self.mode,
             self.interval,
-            self.last_t + self.interval,
+            self.last_time + self.interval,
             self.confidence,
             self.tolerance,
             can_cover,
-            self.confirmed_t,
+            self.confirmed_time,
         )
 
     def apply_rule(self, pulse, now, in_pulse=False):
         if pulse is not None:
-            t = pulse.peak_t
-            if self.last_t is None:  # we have a pulse, but no previous pulse
-                self.last_t = t
+            time = pulse.peak_time
+            if self.last_time is None:  # we have a pulse, but no previous pulse
+                self.last_time = time
                 return
 
-            # there was a previous pulse (self.last_t) and now a new one
-            dt = t - self.last_t
+            # there was a previous pulse (self.last_time) and now a new one
+            dt = time - self.last_time
             if (
                 dt <= 0
             ):  # make sure time has moved on before trying to record an interval
@@ -376,9 +376,9 @@ class Periodicity:
                 self.interval is None
                 or abs(dt - self.interval) > self.tolerance * self.interval
             ):
-                self.last_t = t
+                self.last_time = time
                 self.beats_since_miss = 4
-                self.confirmed_t = None
+                self.confirmed_time = None
                 # if the interval was consistent with the frequency we can handle, it creates an expectation
                 if self.min_interval <= dt <= self.max_interval:
                     self.interval = dt
@@ -389,7 +389,7 @@ class Periodicity:
                 return
 
             # expectation was established and this pulse matched it
-            self.confirmed_t = self.last_t + self.interval
+            self.confirmed_time = self.last_time + self.interval
             if pulse.peak == 0:  # is this a synthetic missed-beat placeholder
                 self.beats_since_miss = 0
             else:
@@ -398,21 +398,21 @@ class Periodicity:
                 self.interval = 0.5 * self.interval + 0.5 * dt
                 self.confidence += 1
                 self.beats_since_miss += 1
-            self.last_t = t
+            self.last_time = time
             return
 
         if (
             not in_pulse
             and self.interval is not None
-            and now - self.last_t > (1.0 + self.tolerance) * self.interval
+            and now - self.last_time > (1.0 + self.tolerance) * self.interval
         ):
             self.interval = None
             self.confidence = 0
             self.beats_since_miss = 4
-            self.confirmed_t = None
+            self.confirmed_time = None
 
 
-class InterModalEquality:
+class Unison:
     """Tracks cross-modal temporal agreement between two modes as a separate
     dimension of confidence."""
 
@@ -420,28 +420,28 @@ class InterModalEquality:
         self.modes = (mode_a, mode_b)
         self.tolerance = tolerance
         self.interval = None
-        self.expected_t = None
+        self.expected_time = None
         self.confidence = 0
         self.confirmed_modes = set()
-        self.confirmed_t = None
+        self.confirmed_time = None
 
     def reset(self):
         self.interval = None
-        self.expected_t = None
+        self.expected_time = None
         self.confidence = 0
         self.confirmed_modes.clear()
-        self.confirmed_t = None
+        self.confirmed_time = None
 
     def make_schema(self):
-        if self.expected_t is None:
+        if self.expected_time is None:
             return None
         return Schema(
             self.modes,
             self.interval,
-            self.expected_t,
+            self.expected_time,
             self.confidence,
             self.tolerance,
-            confirmed_t=self.confirmed_t,
+            confirmed_time=self.confirmed_time,
         )
 
     def _compatible(self, ra, rb):
@@ -455,8 +455,8 @@ class InterModalEquality:
         ):
             return False
         tol = self.tolerance * min(ra.interval, rb.interval)
-        expected_a = ra.last_t + ra.interval
-        expected_b = rb.last_t + rb.interval
+        expected_a = ra.last_time + ra.interval
+        expected_b = rb.last_time + rb.interval
         return (
             abs(ra.interval - rb.interval) <= tol
             and abs(expected_a - expected_b) <= tol
@@ -476,11 +476,11 @@ class InterModalEquality:
             self.reset()
             return
 
-        if self.expected_t is None:
+        if self.expected_time is None:
             if self._compatible(ra, rb):
                 self.interval = 0.5 * (ra.interval + rb.interval)
-                self.expected_t = 0.5 * (
-                    (ra.last_t + ra.interval) + (rb.last_t + rb.interval)
+                self.expected_time = 0.5 * (
+                    (ra.last_time + ra.interval) + (rb.last_time + rb.interval)
                 )
                 self.confidence = 0
                 self.confirmed_modes.clear()
@@ -492,22 +492,22 @@ class InterModalEquality:
             if (
                 pulse is not None
                 and pulse.peak > 0
-                and abs(pulse.peak_t - self.expected_t) <= tol
+                and abs(pulse.peak_time - self.expected_time) <= tol
             ):
                 self.confirmed_modes.add(mode)
 
         if len(self.confirmed_modes) == 2:
             if self._compatible(ra, rb):
-                self.confirmed_t = self.expected_t
+                self.confirmed_time = self.expected_time
                 self.confidence += 1
                 self.interval = 0.5 * (ra.interval + rb.interval)
-                self.expected_t = 0.5 * (
-                    (ra.last_t + ra.interval) + (rb.last_t + rb.interval)
+                self.expected_time = 0.5 * (
+                    (ra.last_time + ra.interval) + (rb.last_time + rb.interval)
                 )
                 self.confirmed_modes.clear()
             else:
                 self.reset()
-        elif now > self.expected_t + tol:
+        elif now > self.expected_time + tol:
             self.reset()
 
 
@@ -520,24 +520,24 @@ class Schema:
         self,
         mode,
         interval,
-        expected_t,
+        expected_time,
         confidence=0,
         tolerance=0.2,
         can_cover_miss=False,
-        confirmed_t=None,
+        confirmed_time=None,
     ):
         self.mode = mode
         self.interval = interval
-        self.expected_t = expected_t
+        self.expected_time = expected_time
         self.confidence = confidence
         self.tolerance = tolerance
         self.can_cover_miss = can_cover_miss
-        self.confirmed_t = confirmed_t
+        self.confirmed_time = confirmed_time
 
-    def agrees(self, t):
+    def agrees(self, time):
         return (
             self.confidence >= 1
-            and abs(t - self.expected_t) <= self.tolerance * self.interval
+            and abs(time - self.expected_time) <= self.tolerance * self.interval
         )
 
     def gain(self):
@@ -545,17 +545,17 @@ class Schema:
             self.PLEASURE_CONFIDENCE
         )
 
-    def pull_time(self, peak_t):
-        if not self.agrees(peak_t):
-            return peak_t
+    def pull_time(self, peak_time):
+        if not self.agrees(peak_time):
+            return peak_time
         pull = 0.2 * self.gain()
-        return int(round(peak_t + pull * (self.expected_t - peak_t)))
+        return int(round(peak_time + pull * (self.expected_time - peak_time)))
 
     def is_due(self, now):
-        return self.confidence >= 1 and now >= self.expected_t
+        return self.confidence >= 1 and now >= self.expected_time
 
     def is_overdue(self, now):
-        return now > self.expected_t + self.tolerance * self.interval
+        return now > self.expected_time + self.tolerance * self.interval
 
 
 class SensusCommunis:
@@ -573,7 +573,7 @@ class SensusCommunis:
         radio.on()
 
     def communicate(self):
-        now = self.subject.sensibility.t
+        now = self.subject.sensibility.time
         anticipated = self.subject.understanding.anticipated
 
         bpm = 0
@@ -638,7 +638,7 @@ class Expression:
             ("motion", "sound"): None,
         }
         # a record of the last time it was expressed, to help avoid repeating it
-        self.last_expressed_t = {
+        self.last_expressed_time = {
             "motion": None,
             "sound": None,
             "light": None,
@@ -646,22 +646,22 @@ class Expression:
         }
 
     def express_pleasure(self, key, col, schema, now):
-        trigger_t = None
+        trigger_time = None
         if (
             key in self.subject.understanding.anticipated
-            and schema.expected_t != self.last_expressed_t[key]
+            and schema.expected_time != self.last_expressed_time[key]
         ):
-            trigger_t = schema.expected_t
+            trigger_time = schema.expected_time
         elif (
-            schema.confirmed_t is not None
-            and schema.confirmed_t != self.last_expressed_t[key]
-            and now - schema.confirmed_t < PLEASURE_FLASH_MS
+            schema.confirmed_time is not None
+            and schema.confirmed_time != self.last_expressed_time[key]
+            and now - schema.confirmed_time < PLEASURE_FLASH_MS
         ):
-            trigger_t = schema.confirmed_t
+            trigger_time = schema.confirmed_time
 
-        if trigger_t is not None:
+        if trigger_time is not None:
             self.pleasure_start[key] = now
-            self.last_expressed_t[key] = trigger_t
+            self.last_expressed_time[key] = trigger_time
 
         start = self.pleasure_start[key]
         if start is not None:
@@ -674,7 +674,7 @@ class Expression:
             microbit.display.set_pixel(col, row, 0)
 
     def draw(self):
-        now = self.subject.sensibility.t
+        now = self.subject.sensibility.time
         impressions = self.subject.sensibility.manifold.impressions
         schemas = self.subject.understanding.schemas
         intermodal_schemas = self.subject.understanding.intermodal_schemas
@@ -688,7 +688,7 @@ class Expression:
                 continue
 
             self.pleasure_start[mode] = None
-            self.last_expressed_t[mode] = None
+            self.last_expressed_time[mode] = None
 
             if mode in impressions:
                 magnitude = impressions[mode].magnitude
@@ -718,7 +718,7 @@ class Expression:
                 continue
 
             self.pleasure_start[pair] = None
-            self.last_expressed_t[pair] = None
+            self.last_expressed_time[pair] = None
 
             for row in range(5):
                 microbit.display.set_pixel(

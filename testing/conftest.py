@@ -58,6 +58,5 @@ def env(monkeypatch):
     monkeypatch.setitem(sys.modules, "microbit", fake.make_module())
     monkeypatch.setitem(sys.modules, "radio", fake.make_radio_module())
     monkeypatch.setattr(time, "ticks_ms", lambda: fake.now_ms, raising=False)
-    monkeypatch.setattr(time, "ticks_diff", lambda new, old: new - old, raising=False)
     sys.modules.pop("subject", None)
     return fake

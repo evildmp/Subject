@@ -34,7 +34,7 @@ h4 { font-size: 1.1em; }
 h5 { font-size: 1em; }
 h6 { font-size: 0.9em; }
 
-.walkthrough-step.is-active-step .walkthrough-numeral {
+.walk-through-step.is-active-step .walk-through-numeral {
     background: #E95420;
 }
 
@@ -95,6 +95,15 @@ figure.figure-side > figcaption {
     figure.figure-side > a {
         flex: none;
         max-width: 100%;
+    }
+
+    .align-right,
+    .align-left {
+        display: block;
+        float: none;
+        width: 100% !important;
+        max-width: 100%;
+        margin: 0 0 1rem;
     }
 }
 

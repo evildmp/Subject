@@ -1,4 +1,4 @@
-"""Sphinx extension providing the ``walkthrough`` directive."""
+"""Sphinx extension providing the ``walk-through`` directive."""
 
 import ast
 import html
@@ -21,24 +21,24 @@ OPTION_RE = re.compile(
 )
 ANY_OPTION_RE = re.compile(r"^:([A-Za-z0-9_-]+):")
 STEP_TOC_ITEM_RE = re.compile(
-    r'<li><a class="reference internal" href="#step-[A-Za-z0-9_-]+">.*?<span class="walkthrough-numeral">(\d+)</span>.*?</a></li>'
+    r'<li><a class="reference internal" href="#step-[A-Za-z0-9_-]+">.*?<span class="walk-through-numeral">(\d+)</span>.*?</a></li>'
 )
 STEP_TOC_GROUP_RE = re.compile(
     r'(?:<li><a class="reference internal" href="#step-[A-Za-z0-9_-]+">.*?</a></li>\s*)+'
 )
-STEP_TOC_NAV_RE = re.compile(r'<span class="walkthrough-nav">.*?</span>')
+STEP_TOC_NAV_RE = re.compile(r'<span class="walk-through-nav">.*?</span>')
 STEP_TOC_SPAN_RE = re.compile(
-    r'<span class="walkthrough-numeral">(\d+)</span><strong class="walkthrough-title">(.*?)</strong>'
+    r'<span class="walk-through-numeral">(\d+)</span><strong class="walk-through-title">(.*?)</strong>'
 )
 ROLE_TARGET_RE = re.compile(r"^(.+?)\s*<([A-Za-z0-9_-]+)>$")
 
 
 class step_xref(nodes.Inline, nodes.Element):
-    """Pending cross-reference to a walkthrough step."""
+    """Pending cross-reference to a walk-through step."""
 
 
-class walkthrough_step_section(nodes.section):
-    """Section for a walkthrough step, optionally rendered one heading level deeper."""
+class walk_through_step_section(nodes.section):
+    """Section for a walk-through step, optionally rendered one heading level deeper."""
 
 
 def _visit_step_section(translator, node):
@@ -119,7 +119,7 @@ def _find_lines_matching(lines, needle, start_from=1, end_at=None):
     ]
 
 
-class WalkthroughDirective(Directive):
+class WalkThroughDirective(Directive):
     has_content = True
     required_arguments = 1
     optional_arguments = 0
@@ -185,7 +185,7 @@ class WalkthroughDirective(Directive):
                     continue
                 if ANY_OPTION_RE.match(stripped):
                     self.reporter.error(
-                        f"Walkthrough step '{current['name']}': unknown option '{stripped}'",
+                        f"WalkThrough step '{current['name']}': unknown option '{stripped}'",
                         line=self.lineno + idx,
                     )
                     continue
@@ -216,14 +216,14 @@ class WalkthroughDirective(Directive):
         )
         if not matches:
             self.reporter.error(
-                f"Walkthrough step '{step['name']}': {opt_name} '{needle}' not found",
+                f"WalkThrough step '{step['name']}': {opt_name} '{needle}' not found",
                 line=step["lineno"],
             )
             return None
         if len(matches) > 1 and not allow_multiple:
             line_list = ", ".join(str(n) for n in matches)
             self.reporter.error(
-                f"Walkthrough step '{step['name']}': ambiguous {opt_name} '{needle}' (matches lines {line_list})",
+                f"WalkThrough step '{step['name']}': ambiguous {opt_name} '{needle}' (matches lines {line_list})",
                 line=step["lineno"],
             )
             return None
@@ -241,7 +241,7 @@ class WalkthroughDirective(Directive):
             span = _find_symbol_span(source_text, opts["symbol"])
             if span is None:
                 self.reporter.error(
-                    f"Walkthrough step '{step['name']}': symbol '{opts['symbol']}' not found",
+                    f"WalkThrough step '{step['name']}': symbol '{opts['symbol']}' not found",
                     line=lineno,
                 )
                 return None
@@ -297,9 +297,9 @@ class WalkthroughDirective(Directive):
     def _make_heading_node(self, heading):
         section = nodes.section(
             ids=[heading["id"]],
-            classes=["walkthrough-heading"],
+            classes=["walk-through-heading"],
         )
-        title_node = nodes.title(classes=["walkthrough-heading-title"])
+        title_node = nodes.title(classes=["walk-through-heading-title"])
         inlines, _ = self.state.inline_text(heading["title"], heading["lineno"])
         title_node.extend(inlines)
         section += title_node
@@ -308,19 +308,19 @@ class WalkthroughDirective(Directive):
     def _make_step_header(self, step, step_num, prev_name, next_name, sublevel=False):
         name = step["name"]
 
-        section = walkthrough_step_section(
+        section = walk_through_step_section(
             ids=[f"step-{name}"],
-            classes=["walkthrough-step", "walkthrough-item", f"walkthrough-step-{name}"],
+            classes=["walk-through-step", "walk-through-item", f"walk-through-step-{name}"],
             sublevel=sublevel,
         )
-        title_node = nodes.title(classes=["walkthrough-step-title", "walkthrough-step-header"])
-        title_node += nodes.inline(text=str(step_num), classes=["walkthrough-numeral"])
-        title_strong = nodes.strong(classes=["walkthrough-title"])
+        title_node = nodes.title(classes=["walk-through-step-title", "walk-through-step-header"])
+        title_node += nodes.inline(text=str(step_num), classes=["walk-through-numeral"])
+        title_strong = nodes.strong(classes=["walk-through-title"])
         inlines, _ = self.state.inline_text(step["title"], step["lineno"])
         title_strong.extend(inlines)
         title_node += title_strong
 
-        nav = nodes.inline(classes=["walkthrough-nav"])
+        nav = nodes.inline(classes=["walk-through-nav"])
         nav_parts = []
         if prev_name is not None:
             nav_parts.append(nodes.reference("", "Previous", refid=f"step-{prev_name}"))
@@ -343,9 +343,9 @@ class WalkthroughDirective(Directive):
             return None
         prose_box = nodes.container(
             classes=[
-                "walkthrough-prose",
-                "walkthrough-item",
-                f"walkthrough-step-{step['name']}",
+                "walk-through-prose",
+                "walk-through-item",
+                f"walk-through-step-{step['name']}",
             ]
         )
         source, offset = self.state_machine.get_source_and_line(step["prose_offset"])
@@ -367,7 +367,7 @@ class WalkthroughDirective(Directive):
         except OSError as exc:
             return [
                 self.state_machine.reporter.error(
-                    f"Cannot read walkthrough source '{rel_filename}': {exc}",
+                    f"Cannot read walk-through source '{rel_filename}': {exc}",
                     line=self.lineno,
                 )
             ]
@@ -383,7 +383,7 @@ class WalkthroughDirective(Directive):
             name = s["name"]
             if name in seen_names:
                 self.reporter.warning(
-                    f"Duplicate walkthrough step: {name}",
+                    f"Duplicate walk-through step: {name}",
                     line=s["lineno"],
                 )
                 continue
@@ -400,7 +400,7 @@ class WalkthroughDirective(Directive):
                     s["hl_abs"] = {s["start"] + n - 1 for n in rel_lines}
                 except ValueError:
                     self.reporter.warning(
-                        f"Walkthrough step '{name}': invalid emphasize-lines '{s['options']['emphasize-lines']}'",
+                        f"WalkThrough step '{name}': invalid emphasize-lines '{s['options']['emphasize-lines']}'",
                         line=s["lineno"],
                     )
             s["hide_abs"] = set()
@@ -410,7 +410,7 @@ class WalkthroughDirective(Directive):
                     s["hide_abs"] = {s["start"] + n - 1 for n in rel_lines}
                 except ValueError:
                     self.reporter.warning(
-                        f"Walkthrough step '{name}': invalid hide-lines '{s['options']['hide-lines']}'",
+                        f"WalkThrough step '{name}': invalid hide-lines '{s['options']['hide-lines']}'",
                         line=s["lineno"],
                     )
             s["dim_abs"] = set()
@@ -420,7 +420,7 @@ class WalkthroughDirective(Directive):
                     s["dim_abs"] = {s["start"] + n - 1 for n in rel_lines}
                 except ValueError:
                     self.reporter.warning(
-                        f"Walkthrough step '{name}': invalid dim-lines '{s['options']['dim-lines']}'",
+                        f"WalkThrough step '{name}': invalid dim-lines '{s['options']['dim-lines']}'",
                         line=s["lineno"],
                     )
             valid_steps.append(s)
@@ -430,7 +430,7 @@ class WalkthroughDirective(Directive):
         for h in headings:
             if not h["steps"]:
                 self.reporter.warning(
-                    f"Walkthrough heading '{h['title']}' has no steps",
+                    f"WalkThrough heading '{h['title']}' has no steps",
                     line=h["lineno"],
                 )
 
@@ -441,9 +441,9 @@ class WalkthroughDirective(Directive):
                 first_step_of_heading.setdefault(h["steps"][0], []).append(h)
 
         ordered_names = [s["name"] for s in valid_steps]
-        if not hasattr(env, "walkthrough_steps"):
-            env.walkthrough_steps = {}
-        env.walkthrough_steps[env.docname] = {
+        if not hasattr(env, "walk_through_steps"):
+            env.walk_through_steps = {}
+        env.walk_through_steps[env.docname] = {
             s["name"]: {
                 "num": s["step_index"] + 1,
                 "title": s["title"],
@@ -454,9 +454,9 @@ class WalkthroughDirective(Directive):
             }
             for s in valid_steps
         }
-        if not hasattr(env, "walkthrough_headings"):
-            env.walkthrough_headings = {}
-        env.walkthrough_headings[env.docname] = [
+        if not hasattr(env, "walk_through_headings"):
+            env.walk_through_headings = {}
+        env.walk_through_headings[env.docname] = [
             {
                 "id": h["id"],
                 "title": h["title"],
@@ -479,9 +479,9 @@ class WalkthroughDirective(Directive):
         output = []
 
         if ordered_names:
-            start_bar = nodes.paragraph(classes=["walkthrough-start"])
+            start_bar = nodes.paragraph(classes=["walk-through-start"])
             start_bar += nodes.reference(
-                "", "Start walkthrough", refid=f"step-{ordered_names[0]}"
+                "", "Start walk-through", refid=f"step-{ordered_names[0]}"
             )
             output.append(start_bar)
 
@@ -521,7 +521,7 @@ class WalkthroughDirective(Directive):
                     for s in valid_steps
                     if s["start"] <= seg_start and seg_end <= s["end"]
                 ]
-                step_classes = [f"walkthrough-step-{s['name']}" for s in active_steps]
+                step_classes = [f"walk-through-step-{s['name']}" for s in active_steps]
                 hl_lines = sorted(
                     {
                         abs_line - actual_start + 1
@@ -532,7 +532,7 @@ class WalkthroughDirective(Directive):
                 )
                 hl_idx_map = {ln: idx for idx, ln in enumerate(hl_lines)}
                 hl_classes = [
-                    f"walkthrough-hl-{s['name']}-{hl_idx_map[abs_line - actual_start + 1]}"
+                    f"walk-through-hl-{s['name']}-{hl_idx_map[abs_line - actual_start + 1]}"
                     for s in active_steps
                     for abs_line in sorted(s["hl_abs"])
                     if actual_start <= abs_line <= actual_end
@@ -546,7 +546,7 @@ class WalkthroughDirective(Directive):
                     ]
                     for r_start, r_end in _contiguous_ranges(hidden_idxs):
                         hide_classes.append(
-                            f"walkthrough-hide-{s['name']}-{r_start}-{r_end}"
+                            f"walk-through-hide-{s['name']}-{r_start}-{r_end}"
                         )
                     dim_idxs = [
                         abs_line - actual_start
@@ -555,14 +555,14 @@ class WalkthroughDirective(Directive):
                     ]
                     for r_start, r_end in _contiguous_ranges(dim_idxs):
                         hide_classes.append(
-                            f"walkthrough-dim-{s['name']}-{r_start}-{r_end}"
+                            f"walk-through-dim-{s['name']}-{r_start}-{r_end}"
                         )
                 code_text = "\n".join(seg_lines)
                 code_node = nodes.literal_block(
                     code_text,
                     code_text,
                     language="python",
-                    classes=["walkthrough-code", "walkthrough-item"]
+                    classes=["walk-through-code", "walk-through-item"]
                     + step_classes
                     + hl_classes
                     + hide_classes,
@@ -596,15 +596,15 @@ def _step_role(name, rawtext, text, lineno, inliner, options=None, content=None)
     return [node], []
 
 
-def _purge_walkthrough_steps(app, env, docname):
-    if hasattr(env, "walkthrough_steps"):
-        env.walkthrough_steps.pop(docname, None)
-    if hasattr(env, "walkthrough_headings"):
-        env.walkthrough_headings.pop(docname, None)
+def _purge_walk_through_steps(app, env, docname):
+    if hasattr(env, "walk_through_steps"):
+        env.walk_through_steps.pop(docname, None)
+    if hasattr(env, "walk_through_headings"):
+        env.walk_through_headings.pop(docname, None)
 
 
 def _resolve_step_xrefs(app, doctree, fromdocname):
-    steps_by_doc = getattr(app.env, "walkthrough_steps", {})
+    steps_by_doc = getattr(app.env, "walk_through_steps", {})
     for node in doctree.findall(step_xref):
         target = node["target"]
         found = None
@@ -621,14 +621,14 @@ def _resolve_step_xrefs(app, doctree, fromdocname):
 
         if found is None:
             logger.warning(
-                "Unknown walkthrough step '%s'",
+                "Unknown walk-through step '%s'",
                 target,
                 location=node,
             )
             node.replace_self(nodes.literal(node["label"], node["label"]))
             continue
 
-        ref = nodes.reference("", "", classes=["walkthrough-step-ref"])
+        ref = nodes.reference("", "", classes=["walk-through-step-ref"])
         if target_doc == fromdocname:
             ref["refid"] = f"step-{target}"
         else:
@@ -654,19 +654,19 @@ def _add_static_path(app):
 HEADING_TOC_ITEM_RE = re.compile(
     r'<li>(<a class="reference internal" href="#(heading-[A-Za-z0-9_-]+)">.*?</a>)</li>'
 )
-WALKTHROUGH_TOC_GROUP_RE = re.compile(
+WALK_THROUGH_TOC_GROUP_RE = re.compile(
     r'(?:<li><a class="reference internal" href="#(?:step|heading)-[A-Za-z0-9_-]+">.*?</a></li>\s*)+'
 )
 
 
-def _sort_walkthrough_toc(app, pagename, templatename, context, doctree):
+def _sort_walk_through_toc(app, pagename, templatename, context, doctree):
     toc = context.get("toc")
     if not toc or ("#step-" not in toc and "#heading-" not in toc):
         return
 
     headings = []
     if app is not None and hasattr(app, "env"):
-        headings = getattr(app.env, "walkthrough_headings", {}).get(pagename, [])
+        headings = getattr(app.env, "walk_through_headings", {}).get(pagename, [])
 
     if headings:
         step_lis = {}
@@ -692,7 +692,7 @@ def _sort_walkthrough_toc(app, pagename, templatename, context, doctree):
                     parts.append(f"<li>{anchor}</li>")
             return "\n".join(parts) if parts else match.group(0)
 
-        context["toc"] = WALKTHROUGH_TOC_GROUP_RE.sub(rebuild_group, toc)
+        context["toc"] = WALK_THROUGH_TOC_GROUP_RE.sub(rebuild_group, toc)
         return
 
     def sort_group(match):
@@ -711,17 +711,17 @@ def _sort_walkthrough_toc(app, pagename, templatename, context, doctree):
 
 def setup(app):
     app.add_node(
-        walkthrough_step_section,
+        walk_through_step_section,
         html=(_visit_step_section, _depart_step_section),
     )
-    app.add_directive("walkthrough", WalkthroughDirective)
+    app.add_directive("walk-through", WalkThroughDirective)
     app.add_role("step", _step_role)
-    app.connect("env-purge-doc", _purge_walkthrough_steps)
+    app.connect("env-purge-doc", _purge_walk_through_steps)
     app.connect("doctree-resolved", _resolve_step_xrefs)
     app.connect("builder-inited", _add_static_path)
-    app.add_css_file("walkthrough.css")
-    app.add_js_file("walkthrough.js")
-    app.connect("html-page-context", _sort_walkthrough_toc)
+    app.add_css_file("walk-through.css")
+    app.add_js_file("walk-through.js")
+    app.connect("html-page-context", _sort_walk_through_toc)
     return {
         "version": __version__,
         "parallel_read_safe": True,

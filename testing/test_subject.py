@@ -25,9 +25,9 @@ def test_subject_instantiation_and_sensibility_time(env):
 
     s = subject_mod.Subject()
     env.now_ms = 500
-    assert s.sensibility.t == 500
+    assert s.sensibility.time == 500
     env.now_ms = 525
-    assert s.sensibility.t == 525
+    assert s.sensibility.time == 525
 
 
 def test_sensibility_manifold_and_filtering(env):
@@ -44,7 +44,7 @@ def test_sensibility_manifold_and_filtering(env):
 
     sound_imp = s.sensibility.manifold.impressions["sound"]
     temp_imp = s.sensibility.manifold.impressions["temperature"]
-    assert sound_imp.t == 20
+    assert sound_imp.time == 20
     assert 0.0 < sound_imp.magnitude < 100.0
     assert temp_imp.magnitude == 25
 
@@ -53,8 +53,8 @@ def test_pulse_synthesiser_quiet_produces_no_pulses(env):
     import subject as subject_mod
 
     synth = subject_mod.PulseSynthesiser(floor=5.0)
-    for t in range(0, 2000, 10):
-        pulse = synth.apprehend(subject_mod.Impression("motion", t, 1070.0))
+    for time in range(0, 2000, 10):
+        pulse = synth.apprehend(subject_mod.Impression("motion", time, 1070.0))
         assert pulse is None
 
 
@@ -63,17 +63,17 @@ def test_pulse_synthesiser_detects_single_pulse(env):
 
     synth = subject_mod.PulseSynthesiser(floor=5.0)
     completed = []
-    for t in range(0, 1000, 10):
-        magnitude = 1070.0 + (80.0 if 300 <= t <= 400 else 0.0)
-        pulse = synth.apprehend(subject_mod.Impression("motion", t, magnitude))
+    for time in range(0, 1000, 10):
+        magnitude = 1070.0 + (80.0 if 300 <= time <= 400 else 0.0)
+        pulse = synth.apprehend(subject_mod.Impression("motion", time, magnitude))
         if pulse is not None:
             completed.append(pulse)
 
     assert len(completed) == 1
     p = completed[0]
     assert p.mode == "motion"
-    assert p.start_t == 300
-    assert p.peak_t == 300
+    assert p.start_time == 300
+    assert p.peak_time == 300
     assert p.peak == 1150.0
 
 
@@ -99,10 +99,10 @@ def test_expression_draws_sensor_bars_confidence_and_pleasure(env):
     s.sensus_communis.expression.draw()
     assert [env.pixels[row][0] for row in range(5)] == [5, 5, 5, 9, 9]
 
-    # At confidence 5, pleasure flashes the full column when expected_t falls due.
+    # At confidence 5, pleasure flashes the full column when expected_time falls due.
     motion_rule = s.understanding.rules["motion"]
     motion_rule.interval = 500
-    motion_rule.last_t = 500
+    motion_rule.last_time = 500
     motion_rule.confidence = 5
     env.now_ms = 950
     s.understanding.anticipate()
@@ -125,7 +125,7 @@ def test_expression_draws_sensor_bars_confidence_and_pleasure(env):
 
 def test_replay_motion_90bpm(env):
     pulses = [p for p in replay_csv(env, "jumping_90bpm.csv", "strength", "motion") if p.mode == "motion"]
-    gaps = [b.peak_t - a.peak_t for a, b in zip(pulses, pulses[1:])]
+    gaps = [b.peak_time - a.peak_time for a, b in zip(pulses, pulses[1:])]
     assert len(pulses) >= 10
     # 90 BPM corresponds to ~667 ms per beat.
     assert 550 <= statistics.median(gaps) <= 780, gaps
@@ -133,7 +133,7 @@ def test_replay_motion_90bpm(env):
 
 def test_replay_motion_150bpm(env):
     pulses = [p for p in replay_csv(env, "jumping_150bpm.csv", "strength", "motion") if p.mode == "motion"]
-    gaps = [b.peak_t - a.peak_t for a, b in zip(pulses, pulses[1:])]
+    gaps = [b.peak_time - a.peak_time for a, b in zip(pulses, pulses[1:])]
     assert len(pulses) >= 20
     # 150 BPM corresponds to ~400 ms per beat.
     assert 340 <= statistics.median(gaps) <= 460, gaps
@@ -162,14 +162,14 @@ def test_periodicity_steady_pulses_build_confidence(env):
     exp1 = rule.make_schema()
     assert exp1.mode == "motion"
     assert exp1.interval == 500
-    assert exp1.expected_t == 1100
+    assert exp1.expected_time == 1100
     assert exp1.confidence == 0
 
     rule.apply_rule(subject_mod.Pulse("motion", 1000, 1100, 1500), 1120)
     exp2 = rule.make_schema()
     assert exp2.confidence == 1
     assert exp2.interval == 500
-    assert exp2.expected_t == 1600
+    assert exp2.expected_time == 1600
 
     rule.apply_rule(subject_mod.Pulse("motion", 1500, 1620, 1500), 1640)
     exp3 = rule.make_schema()
@@ -183,8 +183,8 @@ def test_periodicity_irregular_pulses_do_not_build_confidence(env):
     rule = subject_mod.Periodicity("motion")
     times = [100, 600, 1500, 1800, 2700]
     exps = []
-    for t in times:
-        rule.apply_rule(subject_mod.Pulse("motion", t - 20, t, 1500), t + 20)
+    for time in times:
+        rule.apply_rule(subject_mod.Pulse("motion", time - 20, time, 1500), time + 20)
         exps.append(rule.make_schema())
     assert all(e is None or e.confidence == 0 for e in exps)
 
@@ -196,7 +196,7 @@ def test_periodicity_lapses_when_overdue(env):
     rule.apply_rule(subject_mod.Pulse("motion", 0, 100, 1500), 120)
     rule.apply_rule(subject_mod.Pulse("motion", 500, 600, 1500), 620)
     exp = rule.make_schema()
-    assert exp.expected_t == 1100
+    assert exp.expected_time == 1100
 
     # Still within tolerance (1100 + 0.2 * 500 = 1200)
     rule.apply_rule(None, 1150)
@@ -250,18 +250,18 @@ def test_understanding_anticipates_due_schema_once(env):
 
     s = subject_mod.Subject()
     env.now_ms = 0
-    _ = s.sensibility.t
+    _ = s.sensibility.time
 
     # Unconfirmed schema (confidence == 0) does not trigger anticipation.
     motion_rule = s.understanding.rules["motion"]
     motion_rule.interval = 500
-    motion_rule.last_t = 500
+    motion_rule.last_time = 500
     motion_rule.confidence = 0
     env.now_ms = 1000
     s.understanding.anticipate()
     assert s.understanding.anticipated == {}
 
-    # Confirmed schema (confidence >= 1) fires once when now >= expected_t.
+    # Confirmed schema (confidence >= 1) fires once when now >= expected_time.
     motion_rule.confidence = 1
     env.now_ms = 999
     s.understanding.anticipate()
@@ -282,24 +282,24 @@ def test_imagination_primed_by_schema_catches_softer_pulse_and_nudges_timing(env
     # A soft pulse (floor=20, amplitude=15) is missed without schema.
     synth_plain = subject_mod.PulseSynthesiser(floor=20.0)
     plain_pulses = []
-    for t in range(0, 600, 10):
-        mag = 1070.0 + (15.0 if 400 <= t <= 430 else 0.0)
-        p = synth_plain.apprehend(subject_mod.Impression("motion", t, mag))
+    for time in range(0, 600, 10):
+        mag = 1070.0 + (15.0 if 400 <= time <= 430 else 0.0)
+        p = synth_plain.apprehend(subject_mod.Impression("motion", time, mag))
         if p is not None:
             plain_pulses.append(p)
     assert plain_pulses == []
 
-    # With a high-confidence schema around t=410, the same soft pulse is caught and nudged toward 410.
+    # With a high-confidence schema around time=410, the same soft pulse is caught and nudged toward 410.
     synth_primed = subject_mod.PulseSynthesiser(floor=20.0)
     schema = subject_mod.Schema("motion", 400, 410, 5)
     primed_pulses = []
-    for t in range(0, 600, 10):
-        mag = 1070.0 + (15.0 if 400 <= t <= 430 else 0.0)
-        p = synth_primed.apprehend(subject_mod.Impression("motion", t, mag), schema=schema)
+    for time in range(0, 600, 10):
+        mag = 1070.0 + (15.0 if 400 <= time <= 430 else 0.0)
+        p = synth_primed.apprehend(subject_mod.Impression("motion", time, mag), schema=schema)
         if p is not None:
             primed_pulses.append(p)
     assert len(primed_pulses) == 1
-    assert 400 < primed_pulses[0].peak_t <= 410
+    assert 400 < primed_pulses[0].peak_time <= 410
 
 
 def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
@@ -315,22 +315,22 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
         s.understanding.judge()
         s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
-    assert s.understanding.schemas["motion"].expected_t == 3500
+    assert s.understanding.schemas["motion"].expected_time == 3500
 
     # Miss beat at 3500 -> Imagination fills it once overdue (3500 + 100 + 1 = 3601).
     env.now_ms = 3601
     s.imagination.synthesise()
     assert len(s.imagination.pulses) == 1
-    assert s.imagination.pulses[0].peak_t == 3500
+    assert s.imagination.pulses[0].peak_time == 3500
     s.understanding.judge()
     s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
-    assert s.understanding.schemas["motion"].expected_t == 4000
+    assert s.understanding.schemas["motion"].expected_time == 4000
 
     # Three real beats (4000, 4500, 5000) -> still within 4-beat cooldown (beats_since_miss == 3).
-    for t in (4000, 4500, 5000):
-        env.now_ms = t
-        s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
+    for time in (4000, 4500, 5000):
+        env.now_ms = time
+        s.imagination.pulses = [subject_mod.Pulse("motion", time, time, 1500)]
         s.understanding.judge()
         s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 8
@@ -346,9 +346,9 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
 
     # Rebuild to confidence 5, miss once, complete 4 real beats, then miss again -> allowed.
     for i in range(7):
-        t = 6000 + i * 500
-        env.now_ms = t
-        s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
+        time = 6000 + i * 500
+        env.now_ms = time
+        s.imagination.pulses = [subject_mod.Pulse("motion", time, time, 1500)]
         s.understanding.judge()
         s.understanding.anticipate()
     assert s.understanding.schemas["motion"].confidence == 5
@@ -361,9 +361,9 @@ def test_pleasure_covers_one_missed_pulse_and_enforces_four_beat_cooldown(env):
     assert s.understanding.schemas["motion"].confidence == 5
 
     # Four real beats (10000, 10500, 11000, 11500).
-    for t in (10000, 10500, 11000, 11500):
-        env.now_ms = t
-        s.imagination.pulses = [subject_mod.Pulse("motion", t, t, 1500)]
+    for time in (10000, 10500, 11000, 11500):
+        env.now_ms = time
+        s.imagination.pulses = [subject_mod.Pulse("motion", time, time, 1500)]
         s.understanding.judge()
         s.understanding.anticipate()
 
@@ -379,26 +379,26 @@ def test_imagination_borrows_established_schema_across_modes_without_covering_mi
 
     s = subject_mod.Subject()
     # Quiet baseline in sound so mean/deviation are settled near 0.
-    for t in range(0, 800, 10):
-        env.now_ms = t
+    for time in range(0, 800, 10):
+        env.now_ms = time
         s.sensibility.receive("sound", 0.0)
         s.imagination.synthesise()
 
-    # Motion has an established schema expecting a pulse at t=1000 (confidence=5, floor=10 -> 6).
+    # Motion has an established schema expecting a pulse at time=1000 (confidence=5, floor=10 -> 6).
     s.understanding.schemas["motion"] = subject_mod.Schema(
         "motion", 500, 1000, confidence=5, can_cover_miss=True
     )
 
-    # A soft sound pulse (amplitude 8.0, below floor=10.0 but above 6.0) peaks at t=1020.
+    # A soft sound pulse (amplitude 8.0, below floor=10.0 but above 6.0) peaks at time=1020.
     sound_pulses = []
-    for t in range(800, 1200, 10):
-        env.now_ms = t
-        s.sensibility.manifold.update(subject_mod.Impression("sound", t, 8.0 if 990 <= t <= 1020 else 0.0))
+    for time in range(800, 1200, 10):
+        env.now_ms = time
+        s.sensibility.manifold.update(subject_mod.Impression("sound", time, 8.0 if 990 <= time <= 1020 else 0.0))
         s.imagination.synthesise()
         sound_pulses.extend(p for p in s.imagination.pulses if p.mode == "sound")
 
     assert len(sound_pulses) == 1
-    assert sound_pulses[0].peak_t < 1020
+    assert sound_pulses[0].peak_time < 1020
 
     # When overdue with no sound impression, borrowed schema must NOT fabricate a virtual sound pulse.
     env.now_ms = 1150
@@ -407,18 +407,18 @@ def test_imagination_borrows_established_schema_across_modes_without_covering_mi
     assert [p for p in s.imagination.pulses if p.mode == "sound"] == []
 
 
-def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
+def test_unison_builds_separate_confidence_and_draws_col_1(env):
     import subject as subject_mod
 
     s = subject_mod.Subject()
 
     # Feed 8 synchronous beats at 500 ms intervals for motion and sound.
     for i in range(8):
-        t = i * 500
-        env.now_ms = t
+        time = i * 500
+        env.now_ms = time
         s.imagination.pulses = [
-            subject_mod.Pulse("motion", t, t, 1500),
-            subject_mod.Pulse("sound", t, t, 50),
+            subject_mod.Pulse("motion", time, time, 1500),
+            subject_mod.Pulse("sound", time, time, 50),
         ]
         s.understanding.judge()
         s.understanding.anticipate()
@@ -428,9 +428,9 @@ def test_intermodal_equality_builds_separate_confidence_and_draws_col_1(env):
     assert s.understanding.schemas["sound"].confidence == 6
     inter = s.understanding.intermodal_schemas[("motion", "sound")]
     assert inter.confidence == 5
-    assert inter.expected_t == 4000
+    assert inter.expected_time == 4000
 
-    # At t=4000, columns 0, 1, and 2 all flash together at CONFIDENCE_BRIGHTNESS.
+    # At time=4000, columns 0, 1, and 2 all flash together at CONFIDENCE_BRIGHTNESS.
     env.now_ms = 3950
     s.sensus_communis.expression.draw()
     assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
@@ -464,17 +464,17 @@ def test_expression_flashes_when_confirmed_beat_arrives_slightly_early(env):
 
     s = subject_mod.Subject()
 
-    # Build sound confidence to PLEASURE_CONFIDENCE (5) with 500 ms beats (expected_t -> 3500).
+    # Build sound confidence to PLEASURE_CONFIDENCE (5) with 500 ms beats (expected_time -> 3500).
     for i in range(7):
-        t = i * 500
-        env.now_ms = t
-        s.imagination.pulses = [subject_mod.Pulse("sound", t, t, 50)]
+        time = i * 500
+        env.now_ms = time
+        s.imagination.pulses = [subject_mod.Pulse("sound", time, time, 50)]
         s.understanding.judge()
         s.understanding.anticipate()
     assert s.understanding.schemas["sound"].confidence == 5
-    assert s.understanding.schemas["sound"].expected_t == 3500
+    assert s.understanding.schemas["sound"].expected_time == 3500
 
-    # Next beat lands 10 ms early (peak_t=3490, emitted at now=3495 before expected_t=3500).
+    # Next beat lands 10 ms early (peak_time=3490, emitted at now=3495 before expected_time=3500).
     env.now_ms = 3495
     s.imagination.pulses = [subject_mod.Pulse("sound", 3485, 3490, 50)]
     s.understanding.judge()
@@ -521,14 +521,14 @@ def test_sensus_communis_plays_ripple_when_tempos_match(env):
     s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 3000, 5)
     env.radio_inbox.append("125")
 
-    # Match at t=3000 (120 vs 125 BPM, within RADIO_BPM_TOLERANCE=12) -> frame 0 (center dot 4).
+    # Match at time=3000 (120 vs 125 BPM, within RADIO_BPM_TOLERANCE=12) -> frame 0 (center dot 4).
     env.now_ms = 3000
     s.sensus_communis.communicate()
     assert s.sensus_communis.matched is True
     assert env.pixels[2][2] == 4
     assert env.pixels[0][0] == 0
 
-    # Halfway through 2 beats (1 full 500 ms beat later, t=3500) -> frame 4 (3x3 block at 9).
+    # Halfway through 2 beats (1 full 500 ms beat later, time=3500) -> frame 4 (3x3 block at 9).
     env.now_ms = 3500
     s.sensus_communis.communicate()
     assert env.pixels[1][1] == 9

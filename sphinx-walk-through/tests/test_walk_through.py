@@ -22,7 +22,7 @@ class _CodeBlockParser(HTMLParser):
         attrs_dict = dict(attrs)
         if tag == "div":
             classes = attrs_dict.get("class", "").split()
-            if self._depth == 0 and "walkthrough-code" in classes:
+            if self._depth == 0 and "walk-through-code" in classes:
                 self._depth = 1
                 self._current_classes = classes
                 self._current_raw = []
@@ -89,7 +89,7 @@ def _build_docs(tmp_path, rst_text, code_text=SAMPLE_CODE):
 
     (srcdir / "sample.py").write_text(code_text, encoding="utf-8")
     (srcdir / "conf.py").write_text(
-        'extensions = ["sphinx_walkthrough"]\n',
+        'extensions = ["sphinx_walk_through"]\n',
         encoding="utf-8",
     )
     (srcdir / "index.rst").write_text(rst_text, encoding="utf-8")
@@ -111,10 +111,10 @@ def _build_docs(tmp_path, rst_text, code_text=SAMPLE_CODE):
 
 def test_sequential_steps_out_of_order_source(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: constants
         :start-at: CONST_A
@@ -136,19 +136,19 @@ Walkthrough
     html, outdir, warnings = _build_docs(tmp_path, rst)
     assert warnings == ""
 
-    # Start walkthrough points to step 1
-    assert 'href="#step-constants">Start walkthrough</a>' in html
+    # Start walk-through points to step 1
+    assert 'href="#step-constants">Start walk-through</a>' in html
 
     # Static assets bundled by the package
-    assert (outdir / "_static" / "walkthrough.css").is_file()
-    assert (outdir / "_static" / "walkthrough.js").is_file()
-    assert "walkthrough.css" in html
-    assert "walkthrough.js" in html
+    assert (outdir / "_static" / "walk-through.css").is_file()
+    assert (outdir / "_static" / "walk-through.js").is_file()
+    assert "walk-through.css" in html
+    assert "walk-through.js" in html
 
     # Numerals and plain Previous/Next links (no step numbers in link text)
-    assert '<span class="walkthrough-numeral">1</span>' in html
-    assert '<span class="walkthrough-numeral">2</span>' in html
-    assert '<span class="walkthrough-numeral">3</span>' in html
+    assert '<span class="walk-through-numeral">1</span>' in html
+    assert '<span class="walk-through-numeral">2</span>' in html
+    assert '<span class="walk-through-numeral">3</span>' in html
     assert ">Previous</a>" in html
     assert ">Next</a>" in html
     assert "Previous (" not in html
@@ -164,10 +164,10 @@ Walkthrough
 
 def test_toc_sorted_by_step_number(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: first
         :start-at: CONST_A
@@ -200,10 +200,10 @@ Walkthrough
 
 def test_symbol_narrowed_by_end_at_and_emphasize_lines(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: alpha_part
         :symbol: Alpha.__init__
@@ -219,20 +219,20 @@ Walkthrough
     second_blocks = [b for b in blocks if "self.second" in b[1]]
     assert len(second_blocks) == 1
     classes, _, raw = second_blocks[0]
-    assert "walkthrough-step-alpha_part" in classes
+    assert "walk-through-step-alpha_part" in classes
     assert '<span class="hll">' in raw
 
     third_blocks = [b for b in blocks if "self.third" in b[1]]
     assert len(third_blocks) == 1
-    assert "walkthrough-step-alpha_part" not in third_blocks[0][0]
+    assert "walk-through-step-alpha_part" not in third_blocks[0][0]
 
 
 def test_nested_steps_carry_both_step_classes(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: outer
         :start-at: def main():
@@ -251,16 +251,16 @@ Walkthrough
     loop_blocks = [b for b in blocks if "while True:" in b[1]]
     assert len(loop_blocks) == 1
     classes = loop_blocks[0][0]
-    assert "walkthrough-step-outer" in classes
-    assert "walkthrough-step-inner" in classes
+    assert "walk-through-step-outer" in classes
+    assert "walk-through-step-inner" in classes
 
 
 def test_start_after_and_end_before(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: beta_body
         :symbol: Beta.__init__
@@ -274,16 +274,16 @@ Walkthrough
     blocks = _extract_code_blocks(html)
     body_blocks = [b for b in blocks if "self.other = 99" in b[1]]
     assert len(body_blocks) == 1
-    assert "walkthrough-step-beta_body" in body_blocks[0][0]
+    assert "walk-through-step-beta_body" in body_blocks[0][0]
     assert "def __init__" not in body_blocks[0][1]
 
 
 def test_warnings_for_invalid_steps(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: missing_sym
         :symbol: NoSuchClass.method
@@ -304,10 +304,10 @@ Walkthrough
 
 def test_ambiguous_match_and_unknown_option_errors(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: ambig
         :start-at: def __init__(self):
@@ -327,10 +327,10 @@ Walkthrough
 
 def test_first_match_options_allow_multiple(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: first_init First __init__
         :start-at-first: def __init__(self):
@@ -350,34 +350,34 @@ Walkthrough
     blocks = _extract_code_blocks(html)
     first_blocks = [b for b in blocks if "self.first = 1" in b[1]]
     assert len(first_blocks) == 1
-    assert "walkthrough-step-first_init" in first_blocks[0][0]
-    assert "walkthrough-step-first_body" in first_blocks[0][0]
+    assert "walk-through-step-first_init" in first_blocks[0][0]
+    assert "walk-through-step-first_body" in first_blocks[0][0]
 
 
-def test_sort_walkthrough_toc_orders_step_anchors_and_strips_nav():
-    from sphinx_walkthrough import _sort_walkthrough_toc
+def test_sort_walk_through_toc_orders_step_anchors_and_strips_nav():
+    from sphinx_walk_through import _sort_walk_through_toc
 
     context = {
         "toc": (
             '<ul>\n'
-            '<li><a class="reference internal" href="#step-one"><span class="walkthrough-numeral">1</span><strong class="walkthrough-title">One</strong><span class="walkthrough-nav">Next</span></a></li>\n'
-            '<li><a class="reference internal" href="#step-three"><span class="walkthrough-numeral">3</span><strong class="walkthrough-title">Three</strong><span class="walkthrough-nav">Previous</span></a></li>\n'
-            '<li><a class="reference internal" href="#step-two"><span class="walkthrough-numeral">2</span><strong class="walkthrough-title">Two</strong><span class="walkthrough-nav">Previous · Next</span></a></li>\n'
+            '<li><a class="reference internal" href="#step-one"><span class="walk-through-numeral">1</span><strong class="walk-through-title">One</strong><span class="walk-through-nav">Next</span></a></li>\n'
+            '<li><a class="reference internal" href="#step-three"><span class="walk-through-numeral">3</span><strong class="walk-through-title">Three</strong><span class="walk-through-nav">Previous</span></a></li>\n'
+            '<li><a class="reference internal" href="#step-two"><span class="walk-through-numeral">2</span><strong class="walk-through-title">Two</strong><span class="walk-through-nav">Previous · Next</span></a></li>\n'
             '</ul>'
         )
     }
-    _sort_walkthrough_toc(None, "doc", "html", context, None)
+    _sort_walk_through_toc(None, "doc", "html", context, None)
     steps = re.findall(r'href="#step-([A-Za-z0-9_-]+)">([^<]+)</a>', context["toc"])
     assert steps == [("one", "1. One"), ("two", "2. Two"), ("three", "3. Three")]
-    assert "walkthrough-nav" not in context["toc"]
+    assert "walk-through-nav" not in context["toc"]
 
 
 def test_step_title_renders_inline_rst(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: alpha_setup ``Alpha`` setup
         :symbol: Alpha.__init__
@@ -386,15 +386,15 @@ Walkthrough
 """
     html, _, warnings = _build_docs(tmp_path, rst)
     assert warnings == ""
-    assert '<strong class="walkthrough-title"><code class="docutils literal notranslate"><span class="pre">Alpha</span></code> setup</strong>' in html
+    assert '<strong class="walk-through-title"><code class="docutils literal notranslate"><span class="pre">Alpha</span></code> setup</strong>' in html
 
 
 def test_overlapping_steps_have_separate_hl_classes(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: first First visit
         :symbol: Alpha.__init__
@@ -416,18 +416,18 @@ Walkthrough
     assert len(alpha_blocks) == 1
     classes, _, raw = alpha_blocks[0]
     assert raw.count('<span class="hll">') == 2
-    assert "walkthrough-hl-first-0" in classes
-    assert "walkthrough-hl-second-1" in classes
-    assert "walkthrough-hl-first-1" not in classes
-    assert "walkthrough-hl-second-0" not in classes
+    assert "walk-through-hl-first-0" in classes
+    assert "walk-through-hl-second-1" in classes
+    assert "walk-through-hl-first-1" not in classes
+    assert "walk-through-hl-second-0" not in classes
 
 
-def test_walkthrough_js_valid_and_syncs_toc():
+def test_walk_through_js_valid_and_syncs_toc():
     js_path = (
         Path(__file__).resolve().parent.parent
-        / "sphinx_walkthrough"
+        / "sphinx_walk_through"
         / "static"
-        / "walkthrough.js"
+        / "walk-through.js"
     )
     js_text = js_path.read_text(encoding="utf-8")
     assert "scroll-current" in js_text
@@ -440,16 +440,16 @@ def test_walkthrough_js_valid_and_syncs_toc():
         assert result.returncode == 0, result.stderr
 
 
-def test_walkthrough_js_updates_toc_highlight_on_step_load():
+def test_walk_through_js_updates_toc_highlight_on_step_load():
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
 
     js_path = (
         Path(__file__).resolve().parent.parent
-        / "sphinx_walkthrough"
+        / "sphinx_walk_through"
         / "static"
-        / "walkthrough.js"
+        / "walk-through.js"
     )
     harness = f"""
 const fs = require("fs");
@@ -475,7 +475,7 @@ const tocTree = {{
     querySelector: (s) => s === 'a[href="#step-entrypoint"]' ? link1 : null,
 }};
 const item = {{
-    classList: makeClassList(["walkthrough-item", "walkthrough-step-entrypoint"]),
+    classList: makeClassList(["walk-through-item", "walk-through-step-entrypoint"]),
     querySelectorAll: () => [],
     getBoundingClientRect: () => ({{ left: 100, bottom: 200 }}),
 }};
@@ -489,7 +489,7 @@ global.window = {{
 }};
 global.document = {{
     addEventListener: (ev, fn) => {{ (listeners[ev] = listeners[ev] || []).push(fn); }},
-    querySelectorAll: (s) => s === ".walkthrough-item" ? [item] : [],
+    querySelectorAll: (s) => s === ".walk-through-item" ? [item] : [],
     querySelector: (s) => s === ".toc-tree" ? tocTree : null,
     getElementById: () => null,
 }};
@@ -504,16 +504,16 @@ if (!li1.classList.contains("scroll-current") || li2.classList.contains("scroll-
     assert result.returncode == 0, result.stderr
 
 
-def test_walkthrough_js_clicking_code_does_not_scroll():
+def test_walk_through_js_clicking_code_does_not_scroll():
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
 
     js_path = (
         Path(__file__).resolve().parent.parent
-        / "sphinx_walkthrough"
+        / "sphinx_walk_through"
         / "static"
-        / "walkthrough.js"
+        / "walk-through.js"
     )
     harness = f"""
 const fs = require("fs");
@@ -530,8 +530,8 @@ let scrolled = false;
 let scrollDelta = 0;
 let topVal = 200;
 const codeItem = {{
-    classList: makeClassList(["walkthrough-item", "walkthrough-code", "walkthrough-step-s1"]),
-    closest: (sel) => sel === ".walkthrough-item" ? codeItem : null,
+    classList: makeClassList(["walk-through-item", "walk-through-code", "walk-through-step-s1"]),
+    closest: (sel) => sel === ".walk-through-item" ? codeItem : null,
     querySelectorAll: () => [],
     getBoundingClientRect: () => ({{ left: 100, top: topVal, bottom: topVal + 40 }}),
 }};
@@ -561,8 +561,8 @@ global.history = {{
 }};
 global.document = {{
     addEventListener: (ev, fn) => {{ (listeners[ev] = listeners[ev] || []).push(fn); }},
-    querySelectorAll: (s) => s === ".walkthrough-item" ? [codeItem] : [],
-    querySelector: (s) => s === ".walkthrough-item" ? codeItem : null,
+    querySelectorAll: (s) => s === ".walk-through-item" ? [codeItem] : [],
+    querySelector: (s) => s === ".walk-through-item" ? codeItem : null,
     getElementById: (id) => id === "step-s1" ? section : null,
 }};
 eval(fs.readFileSync({str(js_path)!r}, "utf8"));
@@ -584,16 +584,16 @@ if (global.window.location.hash !== "#step-s1") {{
     assert result.returncode == 0, result.stderr
 
 
-def test_walkthrough_js_excludes_current_step_on_click():
+def test_walk_through_js_excludes_current_step_on_click():
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
 
     js_path = (
         Path(__file__).resolve().parent.parent
-        / "sphinx_walkthrough"
+        / "sphinx_walk_through"
         / "static"
-        / "walkthrough.js"
+        / "walk-through.js"
     )
     harness = f"""
 const fs = require("fs");
@@ -607,8 +607,8 @@ function makeClassList(initial = []) {{
     }};
 }}
 const sharedCode = {{
-    classList: makeClassList(["walkthrough-item", "walkthrough-code", "walkthrough-step-s1", "walkthrough-step-s2"]),
-    closest: (sel) => sel === ".walkthrough-item" ? sharedCode : null,
+    classList: makeClassList(["walk-through-item", "walk-through-code", "walk-through-step-s1", "walk-through-step-s2"]),
+    closest: (sel) => sel === ".walk-through-item" ? sharedCode : null,
     querySelectorAll: () => [],
     getBoundingClientRect: () => ({{ left: 100, bottom: 200 }}),
 }};
@@ -626,8 +626,8 @@ global.history = {{
 }};
 global.document = {{
     addEventListener: (ev, fn) => {{ (listeners[ev] = listeners[ev] || []).push(fn); }},
-    querySelectorAll: (s) => s === ".walkthrough-item" ? [sharedCode] : [],
-    querySelector: (s) => s === ".walkthrough-item" ? sharedCode : null,
+    querySelectorAll: (s) => s === ".walk-through-item" ? [sharedCode] : [],
+    querySelector: (s) => s === ".walk-through-item" ? sharedCode : null,
     getElementById: () => null,
 }};
 eval(fs.readFileSync({str(js_path)!r}, "utf8"));
@@ -643,12 +643,12 @@ if (global.window.location.hash !== "#step-s1") {{
 
 def test_step_role_links_and_unknown_warning(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
 See :step:`second` or :step:`custom label <first>` or :step:`missing`.
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: first Constants
         :start-at: CONST_A
@@ -662,11 +662,11 @@ See :step:`second` or :step:`custom label <first>` or :step:`missing`.
         Back to :step:`first`.
 """
     html, _, warnings = _build_docs(tmp_path, rst)
-    assert "Unknown walkthrough step 'missing'" in warnings
+    assert "Unknown walk-through step 'missing'" in warnings
     assert 'href="#step-second"><code class="docutils literal notranslate"><span class="pre">Alpha</span></code> init</a>' in html
     assert 'href="#step-first">custom label</a>' in html
     assert 'href="#step-first">Constants</a>' in html
-    assert "walkthrough-step-ref" in html
+    assert "walk-through-step-ref" in html
 
 
 def test_headings_group_toc_without_body_headings(tmp_path):
@@ -677,7 +677,7 @@ Page Title
 Intro Section
 -------------
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  heading:: Set-up
 
@@ -698,14 +698,14 @@ Intro Section
     assert warnings == ""
 
     # No heading sections emitted in the main body; steps stay at h3 under h2
-    assert 'class="walkthrough-heading"' not in html
-    assert '<h3 class="walkthrough-step-title walkthrough-step-header">' in html
+    assert 'class="walk-through-heading"' not in html
+    assert '<h3 class="walk-through-step-title walk-through-step-header">' in html
 
-    from sphinx_walkthrough import _sort_walkthrough_toc
+    from sphinx_walk_through import _sort_walk_through_toc
 
-    # _sort_walkthrough_toc nests steps under TOC-only headings pointing to their first step
+    # _sort_walk_through_toc nests steps under TOC-only headings pointing to their first step
     class DummyEnv:
-        walkthrough_headings = {
+        walk_through_headings = {
             "doc": [
                 {"id": "heading-set-up", "title": "Set-up", "first_step": "constants", "steps": ["constants"]},
                 {"id": "heading-main-loop", "title": "Main Loop", "first_step": "entrypoint", "steps": ["entrypoint"]},
@@ -718,22 +718,22 @@ Intro Section
     context = {
         "toc": (
             '<ul>\n'
-            '<li><a class="reference internal" href="#step-constants"><span class="walkthrough-numeral">1</span><strong class="walkthrough-title">Constants</strong></a></li>\n'
-            '<li><a class="reference internal" href="#step-entrypoint"><span class="walkthrough-numeral">2</span><strong class="walkthrough-title">Entry point</strong></a></li>\n'
+            '<li><a class="reference internal" href="#step-constants"><span class="walk-through-numeral">1</span><strong class="walk-through-title">Constants</strong></a></li>\n'
+            '<li><a class="reference internal" href="#step-entrypoint"><span class="walk-through-numeral">2</span><strong class="walk-through-title">Entry point</strong></a></li>\n'
             '</ul>'
         )
     }
-    _sort_walkthrough_toc(DummyApp(), "doc", "html", context, None)
+    _sort_walk_through_toc(DummyApp(), "doc", "html", context, None)
     assert '<a class="reference internal" href="#step-constants">Set-up</a><ul>' in context["toc"]
     assert '<a class="reference internal" href="#step-entrypoint">Main Loop</a><ul>' in context["toc"]
 
 
 def test_hide_lines_emits_range_classes_and_warns_on_invalid(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: alpha_hiding Alpha hiding
         :symbol: Alpha.__init__
@@ -754,15 +754,15 @@ Walkthrough
     blocks = _extract_code_blocks(html)
     alpha_blocks = [b for b in blocks if "self.first" in b[1]]
     assert len(alpha_blocks) == 1
-    assert "walkthrough-hide-alpha_hiding-1-2" in alpha_blocks[0][0]
+    assert "walk-through-hide-alpha_hiding-1-2" in alpha_blocks[0][0]
 
 
 def test_dim_lines_emits_range_classes_and_warns_on_invalid(tmp_path):
     rst = """\
-Walkthrough
+WalkThrough
 ===========
 
-..  walkthrough:: sample.py
+..  walk-through:: sample.py
 
     ..  step:: alpha_dimming Alpha dimming
         :symbol: Alpha.__init__
@@ -783,4 +783,4 @@ Walkthrough
     blocks = _extract_code_blocks(html)
     alpha_blocks = [b for b in blocks if "self.first" in b[1]]
     assert len(alpha_blocks) == 1
-    assert "walkthrough-dim-alpha_dimming-1-2" in alpha_blocks[0][0]
+    assert "walk-through-dim-alpha_dimming-1-2" in alpha_blocks[0][0]

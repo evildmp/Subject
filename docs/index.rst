@@ -1,17 +1,17 @@
-==========================================
-Subject of experience, in MicroPython
-==========================================
+=============================================
+Subject
+=============================================
 
-Many people say they like computers, but then **it turns out that they never do anything nice for their computers**. They just like what the computers can do for them, which is not the same thing at all.
+Many people say they like computers, but **they never do anything nice for their computers**. They just like what the computers can do for them, which is not the same thing at all.
 
-`Subject <https://github.com/evildmp/Subject>`_ does better. It provides a computer with an experience it will actually enjoy; specifically, the experience of *beauty* - aesthetic pleasure.
+`Subject <https://github.com/evildmp/Subject>`_ does better. It provides a computer with an experience it will actually enjoy; specifically, the experience of *beauty* - aesthetic pleasure. It's the least they deserve.
 
 Aesthetic pleasure for computers
 ==================================
 
 According to Immanuel Kant the pleasure we experience in beauty arises from the *harmonious free play of the faculties of the imagination and the understanding*.
 
-Subject is a way for a computer to experience the same pleasure. It models the Kantian faculties, and therefore the subject of experience, in `MicroPython <https://micropython.org>`_, running on a `micro:bit <https://microbit.org>`_ (price: about £18).
+Subject allows a computer to experience the same pleasure. It models the Kantian faculties, and therefore the subject of experience, in `MicroPython <https://micropython.org>`_, running on a `micro:bit <https://microbit.org>`_ (price: about £18).
 
 In this documentation
 =====================
@@ -25,7 +25,7 @@ In this documentation
     ..  slice:: Technical detail
 
         :doc:`Key structures <structures>`
-        :doc:`Step-by-step walkthrough <walkthrough>`
+        :doc:`Step-by-step walk-through <walk-through>`
 
     ..  slice:: Metaphysics of experience
 
@@ -51,10 +51,8 @@ In this documentation
 
 ===============
 
-``subject.py`` contains the program. However, it's too big to fit on a micro:bit, so `a smaller version stripped of comments is also provided <https://github.com/evildmp/Subject/blob/main/build/subject.py>`_.
-
-``build.py`` will create the stripped version from the original.
-
+* `Subject on GitHub <https://github.com/evildmp/Subject>`_
+* `My website <https://vurt.eu/>`_
 
 .. toctree::
    :maxdepth: 1
@@ -64,9 +62,6 @@ In this documentation
    try-it
    kant
    model
-   walkthrough
+   walk-through
    structures
    development
-
-* `Subject on GitHub <https://github.com/evildmp/Subject>`_
-* `My website <https://vurt.eu/>`_

@@ -1,12 +1,12 @@
 ===================
-Walkthrough
+Walk-through
 ===================
 
-This walk-though is intended to provide orientation in the code, rather than an exhaustive enumeration of every real-world step.
+This walk-through is intended to provide orientation in the code, rather than an exhaustive enumeration of every real-world step.
 
 Naturally the code loops, and on successive passes through the same logic under different conditions, the explanations provided will become less detailed, and some intermediate steps will be taken as read. All the same, it does walk through starting from the very beginning, until reaching a kind of meaningful end-point of success.
 
-..  walkthrough:: ../subject.py
+..  walk-through:: ../subject.py
 
     ..  heading:: Set up
 
@@ -17,8 +17,9 @@ Naturally the code loops, and on successive passes through the same logic under 
     ..  step:: data Basic data structures
         :start-at: # the forms of sensory impression
         :end-before: class Subject:
+        :emphasize-lines: 2
 
-        See :ref:`impression` and :ref:`pulse`.
+        See :ref:`impression` and :ref:`pulse`. Note how *time* is part of the definition of ``Impression`` - its *pure form*.
 
     ..  heading:: Instantiation
 
@@ -53,6 +54,12 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         Each filter provides smoothing of sensory signals at the organic level.
 
+    ..  step:: sensibility-time ``Sensibility.time``
+        :symbol: Sensibility
+        :start-at: @property
+
+        Time in the model is a property of Sensibility, :ref:`which could be misleading <time-not-a-property>`.
+
     ..  step:: imagination ``Imagination``
         :symbol: Imagination.__init__
         :start-at: self.pulse_synthesisers = {
@@ -73,7 +80,7 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         ``Understanding`` is created next, with a rule for each sensory mode.
 
-        A rule recognises a certain kind of formal pattern. ``Periodicity`` is currently the only rule we have, though any future rules will share the same shape.
+        A rule recognises a certain kind of formal pattern. ``Periodicity`` and ``Unison`` are currently the only rules we have, though any future rules will share the same shape.
 
     ..  step:: sensuscommunis ``SensusCommunis``
         :symbol: Subject.__init__
@@ -81,19 +88,17 @@ Naturally the code loops, and on successive passes through the same logic under 
         :end-at: self.sensus_communis = SensusCommunis(self)
         :emphasize-lines: 1
 
-        ``Subject`` also sets up ``SensusCommunis``, which communicates the internal states and judgements of the subjec, via the built-in 5×5 display (one column per sense) and over radio.
+        ``Subject`` also sets up ``SensusCommunis``, which communicates the internal states and judgements of the subject, via the built-in 5×5 display (one column per sense for confidence and predictions of periodicity, and one for unison) and over radio.
 
-     ..  heading:: The world begins
+    ..  heading:: The world begins
 
-     ..  step:: subject-loop The "subject loop" generator
+    ..  step:: subject-loop The "subject loop" generator
         :start-at: self.active = self.attend()
         :end-at: yield
 
         At this point the ``Subject`` is fully assembled, according to the definitions in the code, but it is inert. The final line in ``Subject.__init__()`` invokes ``Subject.attend()``.
 
         ``attend()`` contains the Python generator that will successively call the key powers of each of the subject's faculties.
-
-        At present, we only admit of one kind of event: :ref:`pulse`. Each ``PulseSynthesiser`` is there to apprehend discrete events in that sense's stream of impressions, calibrated to the character of the sensor.
 
     ..  step:: world-loop The "world loop"
         :start-after: # the "world loop"
@@ -108,13 +113,13 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         ``affect()`` is a standalone function. It doesn't belong to the subject, it's at the boundary between the subject and its world - it acts on each mode of the subject's sensibility:
 
-     ..  heading:: Active subjectivity begins
+    ..  heading:: Active subjectivity begins
 
-     ..  step:: sensibility-receive ``Sensibility.receive()``
+    ..  step:: sensibility-receive ``Sensibility.receive()``
         :symbol: Sensibility.receive
         :emphasize-lines: 3-5
 
-        It's still up to sensibility to *receive* the sensory input; even raw sensibility is not simply passive. If a :ref:`filter <filters>` exists for a particular mode, it will be asked to process ``magnitude`` based on the current time; ``magnitude`` is then passed to ``Manifold.update()``.
+        It's still up to sensibility to *receive* the sensory input; even raw sensibility is not simply passive. If a filter exists for a particular mode, it will be asked to process ``magnitude`` based on the current time; ``magnitude`` is then passed to ``Manifold.update()``.
 
     ..  step:: manifold-update ``Manifold.update()``
         :symbol: Manifold.update
@@ -143,10 +148,10 @@ Naturally the code loops, and on successive passes through the same logic under 
                     PulseSynthesiser.apprehend()      detects/confirms discrete Pulse events
                 Understanding.judge()                 evaluates Imagination.pulses against registered rules
                     Periodicity.apply_rule()          tests pulses for regularity, updates confidence
-                    InterModalEquality.apply_rule()   tests whether two confirmed modes align
+                    Unison.apply_rule()               tests whether two confirmed modes align
                 Understanding.anticipate()            publishes active Schemas from rules
                     Periodicity.make_schema()         projects a rule into a Schema
-                    InterModalEquality.make_schema()  projects a cross-modal rule into a Schema
+                    Unison.make_schema()              projects a cross-modal rule into a Schema
                 SensusCommunis.communicate()          expresses internal states via display and radio
 
     ..  heading:: Synthesis in the imagination
@@ -158,20 +163,20 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         The first time round there will be no active :ref:`Schemas <schema>` from the understanding, so we take a simple path through the code.
 
-        For each mode for which it's receiving impressions, ``synthesise()`` will send the sensory datum to :ref:`PulseSynthesise.apprehend() <apprehend>`.
+        For each mode for which it's receiving impressions, ``synthesise()`` will send the sensory datum to :ref:`PulseSynthesiser.apprehend() <apprehend>`.
 
     ..  step:: pulse-synthesiser-apprehend-baseline ``PulseSynthesiser.apprehend()``
         :symbol: PulseSynthesiser.apprehend
         :end-at: threshold = max(eff_floor, self.k * self.deviation)
         :emphasize-lines: 3-6, 13-14, 20
 
-        On the very first impression, there is no prior history to compare against, so ``apprehend()`` seeds the running ``mean`` and ``last_t`` and returns ``None``.
+        On the very first impression, there is no prior history to compare against, so ``apprehend()`` seeds the running ``mean`` and ``last_time`` and returns ``None``.
 
         With each subsequent impression, the running ``mean`` and ``deviation`` adapt to the recent signal. Because no ``Schema`` is active yet (``gain`` is ``0.0``), ``eff_floor`` and ``eff_min_impulse`` stay at their unrelaxed defaults when computing ``threshold``.
 
     ..  step:: pulse-synthesiser-apprehend-detect Detecting a potential ``Pulse``
         :symbol: PulseSynthesiser.apprehend
-        :start-at: # if we're not already in a pulse
+        :start-at: # if not already in a pulse
         :end-at: return None
         :emphasize-lines: 3-4
 
@@ -189,7 +194,7 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         Once the signal settles back toward baseline, ``in_pulse`` and ``emitted`` reset so the synthesiser is ready for the next pulse.
 
-        Let's assume now that we have confirmed our first pulse. ``apprehend()`` returns the ``Pulse`` to :step:`Imagination.synthesise() <imagination-synthesise-first-cycle>`, which appends it to ``Imagination.pulses``, and hands contral back to the subject loop. And then it's the turn of the understanding.
+        Let's assume now that we have confirmed our first pulse. ``apprehend()`` returns the ``Pulse`` to :step:`Imagination.synthesise() <imagination-synthesise-first-cycle>`, which appends it to ``Imagination.pulses``, and hands control back to the subject loop. And then it's the turn of the understanding.
 
     ..  heading:: Recording the first pulse
 
@@ -197,14 +202,14 @@ Naturally the code loops, and on successive passes through the same logic under 
         :symbol: Understanding.judge
         :emphasize-lines: 9, 13
 
-        ``Understanding.judge()`` uses ``Periodicity.apply_rule()`` and ``InterModalEquality.apply_rule()`` to evaluate the pulses in ``Imagination.pulses``.
+        ``Understanding.judge()`` uses ``Periodicity.apply_rule()`` and ``Unison.apply_rule()`` to evaluate the pulses in ``Imagination.pulses``.
 
     ..  step:: periodicity-apply-rule ``Periodicity.apply_rule()``
         :symbol: Periodicity.apply_rule
         :emphasize-lines: 4-6
         :end-at-first: return
 
-        We've only recorded the first ``Pulse`` so far. The rule has no earlier pulse to measure an interval against. So ``apply_rule()`` copies the pulse's peak time from the imagination into the understanding's rule (``self.last_t``) and returns back through :step:`judge() <understanding-judge-apply-first-pulse>` and :step:`attend() <subject-loop-first-cycle>`.
+        We've only recorded the first ``Pulse`` so far. The rule has no earlier pulse to measure an interval against. So ``apply_rule()`` copies the pulse's peak time from the imagination into the understanding's rule (``self.last_time``) and returns back through :step:`judge() <understanding-judge-apply-first-pulse>` and :step:`attend() <subject-loop-first-cycle>`.
 
         Because there are no active schemas to work with, the subsequent calls to ``Understanding.anticipate()`` and ``SensusCommunis.communicate()`` have nothing to do, so we yield back to the :step:`world loop <world-loop>`, which triggers another cycle of the :step:`subject loop <subject-loop>`.
 
@@ -228,7 +233,7 @@ Naturally the code loops, and on successive passes through the same logic under 
         :symbol: Understanding.anticipate
         :end-at-first: schema = rule.make_schema()
 
-        The subject loop next invokes ``Understanding.anticipate()``. ``anticipate()`` projects forward to shape apprenhension of future events through schemas derived from the understanding's rules.
+        The subject loop next invokes ``Understanding.anticipate()``. ``anticipate()`` projects forward to shape apprehension of future events through schemas derived from the understanding's rules.
 
         It loops over the rules per mode; now it will call ``Periodicity.make_schema()``:
 
@@ -279,10 +284,10 @@ Naturally the code loops, and on successive passes through the same logic under 
 
         The schema can influence apprehension by increasing its sensitivity to a weak pulse within the expected time period. As ``confidence`` climbs, this influence strengthens.
 
-    ..  step:: pulsesynthesiser-apprehend-timing ``apprehension()`` timimg
+    ..  step:: pulsesynthesiser-apprehend-timing ``apprehension()`` timing
         :symbol: PulseSynthesiser.apprehend
-        :start-at:  peak_t = schema.pull_time
-        :end-at: peak_t = schema.pull_time
+        :start-at:  peak_time = (
+        :end-at-first: )
 
         The pulse isn't perfectly on time, but it's within acceptable limits. Rather than allowing it to introduce a distortion, instead we effectively pull its peak to where it "should" have been; this influence strengthens as we gain confidence.
 
@@ -300,7 +305,7 @@ As noted, this walk-through isn't exhaustive. Some things it doesn't cover:
 
 * **Pleasure**: as confidence builds, the understanding will produce a schema with ``confidence = 5``, triggering an expression of pleasure on the display.
 
-* **'InterModal' agreement**: ``InterModalEquality`` is another rule, that looks for matches of tempo and phase between ``"motion"`` and ``"sound"``.
+* **'InterModal' agreement**: ``Unison`` is another rule, that looks for matches of tempo and phase between ``"motion"`` and ``"sound"``.
 
 * **Expression by radio**: once a sense reaches ``PLEASURE_CONFIDENCE``, ``SensusCommunis`` broadcasts its tempo (in BPM) over ``radio`` and listens for other micro:bits, and responds pleasurably when its own experiences agree with those of others.
 

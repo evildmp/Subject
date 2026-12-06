@@ -35,7 +35,7 @@ What the micro:bit is telling you
 
     After sensing two pulses, the micro:bit starts predicting the next pulse.
 
-    With every correct prediction, it gains in cofidence (the column lights up dot by dot).
+    With every correct prediction, it gains in confidence (the column lights up dot by dot).
 
     After five correct predictions, it has enough confidence to express its predictions (the entire column flashes with the predicted pulse).
 

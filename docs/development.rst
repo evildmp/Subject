@@ -33,7 +33,7 @@ From the commandline (with the virtual environment activated of course)::
 
     # compact subject.py into build/subject.py
     python build.py
-    # copy build.py to main.py on the micro:bit, then reset it
+    # copy build/subject.py to main.py on the micro:bit, then reset it
     mpremote fs cp build/subject.py :main.py + reset
 
 
@@ -42,10 +42,10 @@ How tests work
 
 The test suite runs under desktop Python using ``pytest`` rather than on the micro:bit hardware.
 
-Hardware and clock stubs
-------------------------
+Fake hardware and clock
+-----------------------
 
-``subject.py`` depends on MicroPython's ``microbit`` and ``radio`` modules, ``time.ticks_ms()``, and ``time.ticks_diff()``. A shared ``pytest`` fixture in ``testing/conftest.py`` provides:
+``subject.py`` depends on MicroPython's ``microbit`` and ``radio`` modules, and ``time.ticks_ms()``. A shared ``pytest`` fixture in ``testing/conftest.py`` provides:
 
 * A fake ``microbit`` module registered in ``sys.modules["microbit"]`` with controllable:
 
@@ -63,7 +63,7 @@ Hardware and clock stubs
   * ``send()``
   * ``receive()`` for inspecting ``SensusCommunis`` output and injecting incoming tempo messages.
 
-* A controllable millisecond clock patched onto ``time.ticks_ms`` and ``time.ticks_diff`` so tests advance ``Sensibility.t`` and timing checks deterministically without real-time waiting.
+* A controllable millisecond clock patched onto ``time.ticks_ms`` so tests advance ``Sensibility.time`` deterministically without real-time waiting.
 
 Unit and dataset replay tests
 -----------------------------

@@ -22,4 +22,4 @@ python:
       extra_requirements:
         - docs
     - method: pip
-      path: sphinx-walkthrough
+      path: sphinx-walk-through

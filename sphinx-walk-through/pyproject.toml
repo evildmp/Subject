@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sphinx-walkthrough"
+name = "sphinx-walk-through"
 version = "0.1.0"
-description = "A Sphinx extension for interactive step-by-step code walkthroughs"
+description = "A Sphinx extension for interactive step-by-step code walk-throughs"
 readme = "README.rst"
 requires-python = ">=3.9"
 dependencies = [
@@ -18,7 +18,7 @@ test = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["sphinx_walkthrough*"]
+include = ["sphinx_walk_through*"]
 
 [tool.setuptools.package-data]
-sphinx_walkthrough = ["static/*"]
+sphinx_walk_through = ["static/*"]

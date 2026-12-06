@@ -4,7 +4,7 @@
     function getItemSteps(el) {
         var steps = [];
         el.classList.forEach(function (cls) {
-            var m = cls.match(/^walkthrough-step-([A-Za-z0-9_-]+)$/);
+            var m = cls.match(/^walk-through-step-([A-Za-z0-9_-]+)$/);
             if (m) {
                 steps.push(m[1]);
             }
@@ -13,7 +13,7 @@
     }
 
     function closeChooser() {
-        var existing = document.querySelector(".walkthrough-chooser");
+        var existing = document.querySelector(".walk-through-chooser");
         if (existing) {
             existing.remove();
         }
@@ -23,25 +23,25 @@
         closeChooser();
 
         var menu = document.createElement("div");
-        menu.className = "walkthrough-chooser";
+        menu.className = "walk-through-chooser";
         menu.setAttribute("role", "menu");
 
         steps.forEach(function (stepId) {
             var link = document.createElement("a");
-            link.className = "walkthrough-chooser-item";
+            link.className = "walk-through-chooser-item";
             link.setAttribute("role", "menuitem");
             link.href = "#step-" + stepId;
 
             var section = document.getElementById("step-" + stepId);
             var numeral = document.createElement("span");
-            numeral.className = "walkthrough-numeral";
-            var srcNum = section ? section.querySelector(".walkthrough-numeral") : null;
+            numeral.className = "walk-through-numeral";
+            var srcNum = section ? section.querySelector(".walk-through-numeral") : null;
             numeral.textContent = srcNum ? srcNum.textContent : stepId;
             link.appendChild(numeral);
 
             var title = document.createElement("span");
-            title.className = "walkthrough-chooser-title";
-            var srcTitle = section ? section.querySelector(".walkthrough-title") : null;
+            title.className = "walk-through-chooser-title";
+            var srcTitle = section ? section.querySelector(".walk-through-title") : null;
             if (srcTitle) {
                 title.innerHTML = srcTitle.innerHTML;
             } else {
@@ -64,8 +64,8 @@
         document.body.appendChild(menu);
 
         var rect = menu.getBoundingClientRect();
-        var firstItem = menu.querySelector(".walkthrough-chooser-item");
-        var firstTitle = firstItem ? firstItem.querySelector(".walkthrough-chooser-title") : null;
+        var firstItem = menu.querySelector(".walk-through-chooser-item");
+        var firstTitle = firstItem ? firstItem.querySelector(".walk-through-chooser-title") : null;
         var itemRect = firstItem ? firstItem.getBoundingClientRect() : null;
         var titleRect = firstTitle ? firstTitle.getBoundingClientRect() : null;
         var offsetX = titleRect ? (titleRect.left - rect.left) + 12 : 42;
@@ -81,17 +81,17 @@
     }
 
     function removeConnector() {
-        var existing = document.querySelector(".walkthrough-connector");
+        var existing = document.querySelector(".walk-through-connector");
         if (existing) {
             existing.remove();
         }
-        document.querySelectorAll(".walkthrough-floating-link").forEach(function (el) {
+        document.querySelectorAll(".walk-through-floating-link").forEach(function (el) {
             el.remove();
         });
-        document.querySelectorAll(".walkthrough-item.has-next-link").forEach(function (el) {
+        document.querySelectorAll(".walk-through-item.has-next-link").forEach(function (el) {
             el.classList.remove("has-next-link");
         });
-        document.querySelectorAll(".walkthrough-step.has-prev-link").forEach(function (el) {
+        document.querySelectorAll(".walk-through-step.has-prev-link").forEach(function (el) {
             el.classList.remove("has-prev-link");
         });
     }
@@ -110,7 +110,7 @@
             return;
         }
 
-        var navLinks = section.querySelectorAll(".walkthrough-nav a");
+        var navLinks = section.querySelectorAll(".walk-through-nav a");
         var prevLink = Array.prototype.find.call(navLinks, function (a) {
             return a.textContent.trim() === "Previous";
         });
@@ -127,17 +127,19 @@
                 return null;
             }
             var target = document.getElementById(href.slice(1));
-            return target ? target.querySelector(".walkthrough-numeral") : null;
+            return target ? target.querySelector(".walk-through-numeral") : null;
         }
 
         var prevNumeral = findTargetNumeral(prevLink);
         var nextNumeral = findTargetNumeral(nextLink);
-        var currNumeral = section.querySelector(".walkthrough-numeral");
+        var currNumeral = typeof section.querySelector === "function"
+            ? section.querySelector(".walk-through-numeral")
+            : null;
         if (!prevNumeral && !nextNumeral) {
             return;
         }
 
-        var activeItems = document.querySelectorAll(".walkthrough-item.is-active-step");
+        var activeItems = document.querySelectorAll(".walk-through-item.is-active-step");
         if (!activeItems.length) {
             return;
         }
@@ -155,14 +157,14 @@
 
         var svgNS = "http://www.w3.org/2000/svg";
         var svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "walkthrough-connector");
+        svg.setAttribute("class", "walk-through-connector");
         svg.setAttribute("aria-hidden", "true");
         svg.style.width = document.documentElement.scrollWidth + "px";
         svg.style.height = document.documentElement.scrollHeight + "px";
 
         var defs = document.createElementNS(svgNS, "defs");
         var marker = document.createElementNS(svgNS, "marker");
-        marker.setAttribute("id", "walkthrough-arrowhead");
+        marker.setAttribute("id", "walk-through-arrowhead");
         marker.setAttribute("markerWidth", "7");
         marker.setAttribute("markerHeight", "7");
         marker.setAttribute("refX", "6");
@@ -231,7 +233,7 @@
                 [prevGutterX, prevEndY],
                 [prevEndX, prevEndY]
             ], 5));
-            prevPath.setAttribute("marker-end", "url(#walkthrough-arrowhead)");
+            prevPath.setAttribute("marker-end", "url(#walk-through-arrowhead)");
             svg.appendChild(prevPath);
         }
 
@@ -252,7 +254,7 @@
                 [nextGutterX, nextEndY],
                 [nextEndX, nextEndY]
             ], 5));
-            nextPath.setAttribute("marker-end", "url(#walkthrough-arrowhead)");
+            nextPath.setAttribute("marker-end", "url(#walk-through-arrowhead)");
             svg.appendChild(nextPath);
         }
 
@@ -262,7 +264,7 @@
         if (prevLink && currNumeral) {
             var prevNumRect = currRect || currNumeral.getBoundingClientRect();
             var floatingPrev = document.createElement("a");
-            floatingPrev.className = "walkthrough-floating-link walkthrough-floating-prev";
+            floatingPrev.className = "walk-through-floating-link walk-through-floating-prev";
             floatingPrev.href = prevLink.getAttribute("href");
             floatingPrev.textContent = "Previous";
             floatingPrev.style.left = alignX + "px";
@@ -272,7 +274,7 @@
 
         if (nextLink) {
             var floatingNext = document.createElement("a");
-            floatingNext.className = "walkthrough-floating-link walkthrough-floating-next";
+            floatingNext.className = "walk-through-floating-link walk-through-floating-next";
             floatingNext.href = nextLink.getAttribute("href");
             floatingNext.textContent = "Next";
             floatingNext.style.left = alignX + "px";
@@ -309,7 +311,7 @@
         }
         lines.forEach(function (lineNodes) {
             var span = document.createElement("span");
-            span.className = "walkthrough-code-line";
+            span.className = "walk-through-code-line";
             lineNodes.forEach(function (n) {
                 span.appendChild(n);
             });
@@ -321,7 +323,7 @@
     }
 
     function collectLineRanges(codeEl, kind, stepName) {
-        var prefix = "walkthrough-" + kind + "-";
+        var prefix = "walk-through-" + kind + "-";
         var stepPrefix = stepName ? prefix + stepName + "-" : null;
         var hasAny = false;
         var ranges = [];
@@ -347,7 +349,7 @@
         }
 
         ensureCodeLinesWrapped(codeEl);
-        codeEl.querySelectorAll(".walkthrough-ellipsis").forEach(function (el) {
+        codeEl.querySelectorAll(".walk-through-ellipsis").forEach(function (el) {
             el.remove();
         });
 
@@ -364,7 +366,7 @@
             }
         });
 
-        var lineEls = codeEl.querySelectorAll(".walkthrough-code-line");
+        var lineEls = codeEl.querySelectorAll(".walk-through-code-line");
         var inHiddenRun = false;
         lineEls.forEach(function (lineEl, idx) {
             if (dimSet[idx]) {
@@ -377,7 +379,7 @@
                 lineEl.classList.add("is-hidden-line");
                 if (!inHiddenRun) {
                     var dots = document.createElement("span");
-                    dots.className = "walkthrough-ellipsis";
+                    dots.className = "walk-through-ellipsis";
                     dots.textContent = "…";
                     lineEl.parentNode.insertBefore(dots, lineEl);
                     inHiddenRun = true;
@@ -437,7 +439,7 @@
             anchorEl;
         var beforeTop = targetEl ? targetEl.getBoundingClientRect().top : null;
         history.pushState(null, "", "#step-" + stepName);
-        updateWalkthroughStep(true);
+        updateWalkThroughStep(true);
         if (targetEl && beforeTop !== null && typeof window.scrollBy === "function") {
             var afterTop = targetEl.getBoundingClientRect().top;
             var delta = afterTop - beforeTop;
@@ -447,9 +449,9 @@
         }
     }
 
-    function updateWalkthroughStep(skipScroll) {
+    function updateWalkThroughStep(skipScroll) {
         var match = window.location.hash.match(STEP_HASH_RE);
-        var items = document.querySelectorAll(".walkthrough-item");
+        var items = document.querySelectorAll(".walk-through-item");
         if (!items.length) {
             removeConnector();
             return;
@@ -461,7 +463,7 @@
                 el.querySelectorAll(".hll").forEach(function (hll) {
                     hll.classList.remove("is-hl-active");
                 });
-                if (el.classList.contains("walkthrough-code")) {
+                if (el.classList.contains("walk-through-code")) {
                     applyHiddenLines(el, null);
                 }
             });
@@ -471,13 +473,13 @@
         }
 
         var stepName = match[1];
-        var stepClass = "walkthrough-step-" + stepName;
-        var hlPrefix = "walkthrough-hl-" + stepName + "-";
+        var stepClass = "walk-through-step-" + stepName;
+        var hlPrefix = "walk-through-hl-" + stepName + "-";
         items.forEach(function (el) {
             if (el.classList.contains(stepClass)) {
                 el.classList.add("is-active-step");
                 el.classList.remove("is-dimmed");
-                if (el.classList.contains("walkthrough-code")) {
+                if (el.classList.contains("walk-through-code")) {
                     var activeHls = {};
                     el.classList.forEach(function (cls) {
                         if (cls.indexOf(hlPrefix) === 0) {
@@ -499,7 +501,7 @@
                 el.querySelectorAll(".hll").forEach(function (hll) {
                     hll.classList.remove("is-hl-active");
                 });
-                if (el.classList.contains("walkthrough-code")) {
+                if (el.classList.contains("walk-through-code")) {
                     applyHiddenLines(el, null);
                 }
             }
@@ -520,7 +522,7 @@
         });
     }
 
-    function exitWalkthrough() {
+    function exitWalkThrough() {
         if (window.location.hash.match(STEP_HASH_RE)) {
             try {
                 history.pushState(null, "", window.location.pathname + window.location.search);
@@ -528,14 +530,14 @@
                 window.location.hash = "";
             }
         }
-        updateWalkthroughStep();
+        updateWalkThroughStep();
     }
 
     document.addEventListener("click", function (event) {
-        if (!document.querySelector(".walkthrough-item")) {
+        if (!document.querySelector(".walk-through-item")) {
             return;
         }
-        if (event.target.closest(".walkthrough-chooser")) {
+        if (event.target.closest(".walk-through-chooser")) {
             return;
         }
         closeChooser();
@@ -548,7 +550,7 @@
             return;
         }
 
-        var item = event.target.closest(".walkthrough-item");
+        var item = event.target.closest(".walk-through-item");
         if (item) {
             var steps = getItemSteps(item);
             var currentMatch = window.location.hash.match(STEP_HASH_RE);
@@ -564,7 +566,7 @@
                     return;
                 }
                 if (targetSteps.length === 1) {
-                    if (item.classList.contains("walkthrough-code")) {
+                    if (item.classList.contains("walk-through-code")) {
                         activateStepWithoutScroll(targetSteps[0], item);
                     } else {
                         window.location.hash = "#step-" + targetSteps[0];
@@ -576,7 +578,7 @@
             }
         }
 
-        exitWalkthrough();
+        exitWalkThrough();
     });
 
     document.addEventListener("keydown", function (event) {
@@ -585,14 +587,14 @@
         }
     });
 
-    document.addEventListener("DOMContentLoaded", updateWalkthroughStep);
+    document.addEventListener("DOMContentLoaded", updateWalkThroughStep);
     window.addEventListener("hashchange", function () {
         closeChooser();
-        updateWalkthroughStep();
+        updateWalkThroughStep();
     });
     window.addEventListener("popstate", function () {
         closeChooser();
-        updateWalkthroughStep();
+        updateWalkThroughStep();
     });
     window.addEventListener("resize", drawConnector);
 })();
