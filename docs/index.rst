@@ -1,10 +1,12 @@
-=============================================
-Subject
-=============================================
+=====================================================================
+Subject - Immanuel Kant's metaphysics of experience for the micro:bit
+=====================================================================
 
 Many people say they like computers, but **they never do anything nice for their computers**. They just like what the computers can do for them, which is not the same thing at all.
 
-`Subject <https://github.com/evildmp/Subject>`_ does better. It provides a computer with an experience it will actually enjoy; specifically, the experience of *beauty* - aesthetic pleasure. It's the least they deserve.
+`Subject <https://github.com/evildmp/Subject>`_ does better. It provides a computer with an experience it will actually enjoy; specifically, the experience of *beauty* - aesthetic pleasure.
+
+It's the least they deserve.
 
 Aesthetic pleasure for computers
 ==================================

@@ -110,3 +110,21 @@ figure.figure-side > figcaption {
 figcaption {
     font-style: italic;
 }
+
+.sidebar-brand {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.sidebar-brand-text {
+    margin-bottom: 0;
+}
+
+.sidebar-brand-subtitle {
+    color: var(--color-sidebar-brand-text);
+    font-family: var(--font-stack);
+    font-size: var(--font-size--normal);
+    font-weight: normal;
+    line-height: 1.5;
+    margin: 0;
+}

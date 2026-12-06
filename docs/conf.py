@@ -6,7 +6,7 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-html_title = full_title = project = 'Subject'
+html_title = project = 'Subject'
 copyright = '2026, Daniele Procida'
 author = 'Daniele Procida'
 
