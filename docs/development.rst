@@ -2,7 +2,7 @@
 Development and testing
 ====================================
 
-``pyproject.toml`` packages ``subject`` for Python >=3.11 with optional dependency groups:
+``pyproject.toml`` packages ``subject`` for Python >=3.13 with optional dependency groups:
 
 * ``dev`` (``pytest``, ``mpremote``)
 * ``docs`` (``sphinx``, ``furo``, ``sphinx-autobuild``, ``sphinx-structured-toc``)

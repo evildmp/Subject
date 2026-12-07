@@ -20,6 +20,8 @@ In Kant, the self as subject of experience is not a *thing* or *entity*. It is t
 
 This subject's necessary powers or faculties include sensibility, imagination and understanding.
 
+It's very easy to start thinking of these faculties as if they were entities, like parts of a machine, but they're not (for Kant) - they are powers or capacities.
+
 .. _kant-sensibility:
 
 Sensibility

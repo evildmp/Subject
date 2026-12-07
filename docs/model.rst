@@ -32,6 +32,8 @@ When it's initialised, it acquires sensibility, imagination and understanding, a
 
 (Very appropriately for working on a model of Kant's metaphysics of the self, following Python conventions means we're using ``self`` to refer to the subject.)
 
+As in Kant, what's important about the faculties is not what they *are* - what kind of entity - but what they *do*: these faculties are capacities or powers.
+
 .. _micropython-sensibility:
 
 Sensibility
