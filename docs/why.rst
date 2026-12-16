@@ -46,4 +46,16 @@ I think that Kant has much more interesting things to say about consciousness an
 
 In the *Critique of Pure Reason* Kant describes judgements as "logical functions of unity", which also seemed like an invitation to make the connection between his account of cognition and programming in Python.
 
-I also had a couple of spare micro:bits, and that seemed to set an appropriate scale for a few evenings' work when I didn't have too many chores to do.
+I had a couple of spare micro:bits, and that seemed to set an appropriate scale for a few evenings' work when I didn't have too many chores to do.
+
+
+Understanding Kant
+==================
+
+I also thought this might be an interesting way to explain some of Kant's ideas, about cognition and aesthetic experience.
+
+:doc:`kant` and :doc:`model` put Kant's account and the micro:bit's model in parallel.
+
+This might not be greatest way to encounter Kant's metaphysics, but it's definitely not the worst.
+
+It's a lot better than some of the truly dreadful rubbish out there on the subject, and I'm including in that some of the work that I've found on the bookshelves of actual shops.
