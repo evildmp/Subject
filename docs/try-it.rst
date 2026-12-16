@@ -20,6 +20,11 @@ The micro:bit only has 128KB RAM so the music has to be extremely simple - in fa
 
 As it starts to pick up regularity in the sound and motion pulses, and its confidence about the next one grows, it'll display that with a bar signal that grows with each expectation that was fulfilled.
 
+Shared experience
+-----------------
+
+If you have more than one micro:bit, they can enjoy the experience together, and share it with each other, so they enjoy it even more.
+
 What the micro:bit is telling you
 =================================
 

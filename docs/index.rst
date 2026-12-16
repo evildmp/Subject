@@ -23,6 +23,7 @@ In this documentation
     ..  slice:: Introduction
 
         :doc:`Try it <try-it>`
+        :doc:`why`
 
     ..  slice:: Technical detail
 
@@ -73,6 +74,7 @@ I presented an earlier version of this project at the Ubuntu Summit in London, N
    try-it
    kant
    model
+   why
    walk-through
    structures
    development
