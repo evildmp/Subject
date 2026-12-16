@@ -5,7 +5,7 @@ Why?
 Philosophy's linguistic turn
 ============================
 
-Following Frege a few decades earlier, Western philosophy took a decided linguistic turn in the early 20th century.
+Following Frege a few decades earlier, `Western philosophy took a decided linguistic turn <https://en.wikipedia.org/wiki/Linguistic_turn>`_ in the early 20th century.
 
 The problems of philosophy were recast as problems of language (or as Wittgenstein would have it, the problems of philosophy only exist in the first place because philosophers didn't understand how language works).
 
@@ -31,7 +31,7 @@ What I resent
 
 Now, I am embarrassed to admit that the way we talk and think about LLMs has become so dominant that I can hardly remember how I used to do it.
 
-I used to have arguments and analogies and concepts from writers like Kant or Douglas Hofstadter or Oliver Sacks at my fingertips. They've been displaced, *in my own head* by the intellectual banalities of the tech-bro billionaires' AI factories, informed by junk-culture science-fiction and far-right libertarian politics.
+I used to have arguments and analogies and concepts from writers like Kant or Douglas Hofstadter or Oliver Sacks at my fingertips. They've been displaced *in my own head* by the intellectual banalities of the tech-bro billionaires' AI factories, informed by a mix of junk-culture science-fiction and post-humanist libertarian politics.
 
 The other day I found myself observing that a colleague struggling to articulate a very complex technical question had "run out of context".
 
@@ -46,4 +46,4 @@ I think that Kant has much more interesting things to say about consciousness an
 
 In the *Critique of Pure Reason* Kant describes judgements as "logical functions of unity", which also seemed like an invitation to make the connection between his account of cognition and programming in Python.
 
-I had a couple of spare micro:bits, and that seemed to set an appropriate scale for a few evening's work when I didn't have too many chores to do.
+I also had a couple of spare micro:bits, and that seemed to set an appropriate scale for a few evenings' work when I didn't have too many chores to do.

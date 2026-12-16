@@ -13,7 +13,6 @@ Naturally the code loops, and on successive passes through the same logic under 
     ..  step:: data Basic data structures in sensibility and imagination
         :start-at: # the forms of sensory impression
         :end-before: class Subject:
-        :emphasize-lines: 2
 
         See :ref:`impression` and :ref:`pulse`. Note how *time* is part of the definition of ``Impression`` - its *pure form*.
 
