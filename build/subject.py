@@ -3,30 +3,6 @@ import math
 import microbit
 import radio
 import time
-MOTION_CUTOFF = 4.0      
-LIGHT_CUTOFF = 4.0      
-AUDIO_CUTOFF = 10.0      
-GRAVITATIONAL_ACCELERATION = 1070.0                             
-RADIO_CHANNEL = 7
-MOTION_DEVIATION_MAX = 2394.0                                                      
-SOUND_METER_MAX = 128.0
-LIGHT_METER_MAX = 255.0
-SENSOR_BRIGHTNESS = 5
-CONFIDENCE_BRIGHTNESS = 9
-PLEASURE_FLASH_MS = 80
-RIPPLE_IMAGES = (
- microbit.Image("00000:00000:00400:00000:00000"),
- microbit.Image("00000:00000:00900:00000:00000"),
- microbit.Image("00000:00900:09990:00900:00000"),
- microbit.Image("00000:09990:09090:09990:00000"),
- microbit.Image("00000:09990:09990:09990:00000"),
- microbit.Image("03330:30003:30003:30003:03330"),
- microbit.Image("09990:90009:90009:90009:09990"),
- microbit.Image("09990:99999:99999:99999:09990"),
-)
-RADIO_CHANNEL = 7
-RADIO_EXPIRY = 15000
-RADIO_BPM_TOLERANCE = 12
 Impression = namedtuple("Impression", ("mode", "time", "magnitude"))
 Pulse = namedtuple("Pulse", ("mode", "start_time", "peak_time", "peak"))
 class Subject:
@@ -44,13 +20,20 @@ class Subject:
    self.sensus_communis.communicate()
    yield
 class Sensibility:
+ MOTION_CUTOFF = 4.0      
+ LIGHT_CUTOFF = 4.0      
+ AUDIO_CUTOFF = 10.0      
+ GRAVITATIONAL_ACCELERATION = 1070.0                             
+ MOTION_DEVIATION_MAX = 2394.0                                                      
+ SOUND_METER_MAX = 128.0
+ LIGHT_METER_MAX = 255.0
  def __init__(self, subject):
   self.subject = subject
-  self.manifold = Manifold()                                            
+  self.manifold = self.Manifold()                                            
   self.filters = {
-   "sound": LowPassFilter(AUDIO_CUTOFF),
-   "motion": LowPassFilter(MOTION_CUTOFF),
-   "light": LowPassFilter(LIGHT_CUTOFF),
+   "sound": self.LowPassFilter(self.AUDIO_CUTOFF),
+   "motion": self.LowPassFilter(self.MOTION_CUTOFF),
+   "light": self.LowPassFilter(self.LIGHT_CUTOFF),
   }
  @property
  def time(self):
@@ -60,25 +43,36 @@ class Sensibility:
   if mode in self.filters:
    magnitude = self.filters[mode].filter(magnitude, time)
   self.manifold.update(Impression(mode, time, magnitude))
-class Manifold:
- def __init__(self):
-  self.impressions = {}
- def update(self, impression):
-  self.impressions[impression.mode] = impression
-class LowPassFilter:
- def __init__(self, cutoff):
-  self.decay_rate = 2 * math.pi * cutoff / 1000.0
-  self.y = None
-  self.last_time = None
- def filter(self, x, time):
-  if self.y is None:
-   self.y = x
+ def intensity(self, impression):
+  if impression.mode == "motion":
+   value = abs(impression.magnitude - self.GRAVITATIONAL_ACCELERATION)
+   max_value = self.MOTION_DEVIATION_MAX
+  elif impression.mode == "sound":
+   value = impression.magnitude
+   max_value = self.SOUND_METER_MAX
   else:
-   dt = time - self.last_time
-   alpha = 1 - math.exp(-self.decay_rate * dt)
-   self.y += alpha * (x - self.y)
-  self.last_time = time
-  return self.y
+   value = impression.magnitude
+   max_value = self.LIGHT_METER_MAX
+  return min(max(value, 0) / max_value, 1)
+ class Manifold:
+  def __init__(self):
+   self.impressions = {}
+  def update(self, impression):
+   self.impressions[impression.mode] = impression
+ class LowPassFilter:
+  def __init__(self, cutoff):
+   self.decay_rate = 2 * math.pi * cutoff / 1000.0
+   self.y = None
+   self.last_time = None
+  def filter(self, x, time):
+   if self.y is None:
+    self.y = x
+   else:
+    dt = time - self.last_time
+    alpha = 1 - math.exp(-self.decay_rate * dt)
+    self.y += alpha * (x - self.y)
+   self.last_time = time
+   return self.y
 class Imagination:
  def __init__(self, subject):
   self.subject = subject
@@ -153,14 +147,12 @@ class PulseSynthesiser:
   self.mean += alpha * delta
   self.deviation += alpha * (abs(delta) - self.deviation)
   gain = schema.gain() if (schema is not None and schema.agrees(time)) else 0.0
-  eff_floor = self.floor * (1.0 - 0.4 * gain)
-  eff_min_impulse = self.min_impulse * (1.0 - 0.4 * gain)
-  threshold = max(eff_floor, self.k * self.deviation)
+  effective_floor = self.floor * (1.0 - 0.4 * gain)
+  effective_min_impulse = self.min_impulse * (1.0 - 0.4 * gain)
+  threshold = max(effective_floor, self.k * self.deviation)
   if not self.in_pulse:
    if x - self.mean > threshold:
-    self.in_pulse = (
-     True                                                     
-    )
+    self.in_pulse = True
     self.emitted = False
     self.start_time = time
     self.peak_time = time
@@ -175,13 +167,13 @@ class PulseSynthesiser:
     self.peak_time = time
    elif (
     self.peak - x >= 0.25 * threshold or x - self.mean < 0.5 * threshold
-   ) and self.impulse >= eff_min_impulse:
+   ) and self.impulse >= effective_min_impulse:
     self.emitted = True                    
     peak_time = (
      schema.pull_time(self.peak_time) if schema is not None else self.peak_time
     )
     pulse = Pulse(impression.mode, self.start_time, peak_time, self.peak)
-  if x - self.mean < 0.5 * threshold:                                            
+  if x - self.mean < 0.5 * threshold:
    self.in_pulse = False
    self.emitted = False
   return pulse
@@ -230,17 +222,46 @@ class Understanding:
    ):
     self.last_anticipated_time[key] = schema.expected_time
     self.anticipated[key] = schema
-class Periodicity:
+ def observation(self):
+  for key, rule in list(self.rules.items()) + list(self.intermodal_rules.items()):
+   observation = rule.observation()
+   if observation is not None:
+    return observation, key in self.anticipated
+  return None, False
+class Rule:
+ name = None
+ implies = ()
+ def __init__(self):
+  self.confidence = 0
+ def apply_rule(self, *args, **kwargs):
+  raise NotImplementedError
+ def make_schema(self):
+  raise NotImplementedError
+ def observation(self):
+  raise NotImplementedError
+ def reset(self):
+  self.confidence = 0
+class Periodicity(Rule):
+ name = "periodicity"
  def __init__(self, mode, tolerance=0.2, min_interval=150, max_interval=2000):
+  super().__init__()
   self.mode = mode
   self.tolerance = tolerance
   self.min_interval = min_interval
   self.max_interval = max_interval
   self.last_time = None
   self.interval = None
-  self.confidence = 0
   self.beats_since_miss = 4
   self.confirmed_time = None
+ def reset(self):
+  super().reset()
+  self.interval = None
+  self.beats_since_miss = 4
+  self.confirmed_time = None
+ def observation(self):
+  if self.confidence < Schema.PLEASURE_CONFIDENCE or not self.interval:
+   return None
+  return (self.name, int(60000 / self.interval + 0.5), self.mode)
  def make_schema(self):
   if self.interval is None:
    return None
@@ -263,9 +284,7 @@ class Periodicity:
     self.last_time = time
     return
    dt = time - self.last_time
-   if (
-    dt <= 0
-   ):                                                                   
+   if dt <= 0:
     return
    if (
     self.interval is None
@@ -295,25 +314,28 @@ class Periodicity:
    and self.interval is not None
    and now - self.last_time > (1.0 + self.tolerance) * self.interval
   ):
-   self.interval = None
-   self.confidence = 0
-   self.beats_since_miss = 4
-   self.confirmed_time = None
-class Unison:
+   self.reset()
+class Unison(Rule):
+ name = "unison"
+ implies = ("periodicity",)
  def __init__(self, mode_a, mode_b, tolerance=0.2):
+  super().__init__()
   self.modes = (mode_a, mode_b)
   self.tolerance = tolerance
   self.interval = None
   self.expected_time = None
-  self.confidence = 0
   self.confirmed_modes = set()
   self.confirmed_time = None
  def reset(self):
+  super().reset()
   self.interval = None
   self.expected_time = None
-  self.confidence = 0
   self.confirmed_modes.clear()
   self.confirmed_time = None
+ def observation(self):
+  if self.confidence < Schema.PLEASURE_CONFIDENCE or not self.interval:
+   return None
+  return (self.name, int(60000 / self.interval + 0.5), self.modes)
  def make_schema(self):
   if self.expected_time is None:
    return None
@@ -424,62 +446,34 @@ class Schema:
  def is_overdue(self, now):
   return now > self.expected_time + self.tolerance * self.interval
 class SensusCommunis:
- def __init__(self, subject):
-  self.subject = subject
-  self.expression = Expression(subject)
-  self.local_bpm = 0
-  self.heard_bpm = 0
-  self.heard_at = 0
-  self.matched = False
-  self.matched_at = 0
-  radio.config(channel=RADIO_CHANNEL)
-  radio.on()
- def communicate(self):
-  now = self.subject.sensibility.time
-  anticipated = self.subject.understanding.anticipated
-  bpm = 0
-  due_now = False
-  for mode, schema in self.subject.understanding.schemas.items():
-   if schema.confidence >= Schema.PLEASURE_CONFIDENCE and schema.interval > 0:
-    bpm = int(60000 / schema.interval + 0.5)
-    due_now = mode in anticipated
-    break
-  if bpm > 0:
-   if bpm != self.local_bpm or due_now:
-    radio.send(str(bpm))
-  elif self.local_bpm > 0:
-   radio.send("0")
-  self.local_bpm = bpm
-  message = radio.receive()
-  if message is not None:
-   try:
-    self.heard_bpm = max(int(message), 0)
-    self.heard_at = now
-   except ValueError:
-    pass
-  if self.heard_bpm and now - self.heard_at > RADIO_EXPIRY:
-   self.heard_bpm = 0
-  matched = (
-   self.local_bpm > 0
-   and self.heard_bpm > 0
-   and abs(self.local_bpm - self.heard_bpm) <= RADIO_BPM_TOLERANCE
-  )
-  if matched and not self.matched:
-   self.matched_at = now
-  self.matched = matched
-  if self.matched:
-   beats = (now - self.matched_at) * self.local_bpm / 60000.0
-   microbit.display.show(
-    RIPPLE_IMAGES[int(((beats / 2) % 1) * len(RIPPLE_IMAGES))]
-   )
-  else:
-   self.expression.draw()
-class Expression:
+ SENSOR_BRIGHTNESS = 5
+ CONFIDENCE_BRIGHTNESS = 9
+ PLEASURE_FLASH_MS = 80
+ RIPPLE_IMAGES = (
+  microbit.Image("00000:00000:00400:00000:00000"),
+  microbit.Image("00000:00000:00900:00000:00000"),
+  microbit.Image("00000:00900:09990:00900:00000"),
+  microbit.Image("00000:09990:09090:09990:00000"),
+  microbit.Image("00000:09990:09990:09990:00000"),
+  microbit.Image("03330:30003:30003:30003:03330"),
+  microbit.Image("09990:90009:90009:90009:09990"),
+  microbit.Image("09990:99999:99999:99999:09990"),
+ )
+ RADIO_CHANNEL = 7
+ RADIO_EXPIRY = 15000
+ RADIO_BPM_TOLERANCE = 12
  COLUMNS = (("motion", 0), ("sound", 2), ("light", 4))
  INTERMODAL_COLUMNS = ((("motion", "sound"), 1),)
  def __init__(self, subject):
   self.subject = subject
-  self.pleasure_start = {
+  self.local_rule = None
+  self.local_bpm = 0
+  self.heard_rule = None
+  self.heard_bpm = 0
+  self.heard_at = 0
+  self.matched = False
+  self.matched_at = 0
+  self.flash_started_at = {
    "motion": None,
    "sound": None,
    "light": None,
@@ -491,6 +485,65 @@ class Expression:
    "light": None,
    ("motion", "sound"): None,
   }
+  radio.config(channel=self.RADIO_CHANNEL)
+  radio.on()
+ def communicate(self):
+  now = self.subject.sensibility.time
+  observation, due_now = self.subject.understanding.observation()
+  if observation is not None:
+   rule_name, bpm, modes = observation
+   if bpm != self.local_bpm or rule_name != self.local_rule or due_now:
+    senses = " ".join(modes) if isinstance(modes, tuple) else modes
+    radio.send("{}, {}, {}".format(rule_name, bpm, senses))
+  else:
+   rule_name = None
+   bpm = 0
+   if self.local_bpm > 0:
+    radio.send("0")
+  self.local_rule = rule_name
+  self.local_bpm = bpm
+  message = radio.receive()
+  if message is not None:
+   parts = [p.strip() for p in message.split(",")]
+   if len(parts) == 1 and parts[0] == "0":
+    self.heard_rule = None
+    self.heard_bpm = 0
+   elif len(parts) >= 2:
+    try:
+     self.heard_bpm = max(int(parts[1]), 0)
+     self.heard_rule = parts[0] if self.heard_bpm > 0 else None
+     self.heard_at = now
+    except ValueError:
+     pass
+  if self.heard_bpm and now - self.heard_at > self.RADIO_EXPIRY:
+   self.heard_rule = None
+   self.heard_bpm = 0
+  matched = (
+   self.local_bpm > 0
+   and self.heard_bpm > 0
+   and self._rules_match(self.local_rule, self.heard_rule)
+   and abs(self.local_bpm - self.heard_bpm) <= self.RADIO_BPM_TOLERANCE
+  )
+  if matched and not self.matched:
+   self.matched_at = now
+  self.matched = matched
+  if self.matched:
+   beats = (now - self.matched_at) * self.local_bpm / 60000.0
+   microbit.display.show(
+    self.RIPPLE_IMAGES[int(((beats / 2) % 1) * len(self.RIPPLE_IMAGES))]
+   )
+  else:
+   self.draw()
+ def _rules_match(self, a, b):
+  if a == b:
+   return True
+  u = self.subject.understanding
+  for rule in list(u.rules.values()) + list(u.intermodal_rules.values()):
+   if (rule.name == a and b in rule.implies) or (
+    rule.name == b and a in rule.implies
+   ):
+    return True
+  return False
  def express_pleasure(self, key, col, schema, now):
   trigger_time = None
   if (
@@ -501,19 +554,19 @@ class Expression:
   elif (
    schema.confirmed_time is not None
    and schema.confirmed_time != self.last_expressed_time[key]
-   and now - schema.confirmed_time < PLEASURE_FLASH_MS
+   and now - schema.confirmed_time < self.PLEASURE_FLASH_MS
   ):
    trigger_time = schema.confirmed_time
   if trigger_time is not None:
-   self.pleasure_start[key] = now
+   self.flash_started_at[key] = now
    self.last_expressed_time[key] = trigger_time
-  start = self.pleasure_start[key]
+  start = self.flash_started_at[key]
   if start is not None:
-   if now - start < PLEASURE_FLASH_MS:
+   if now - start < self.PLEASURE_FLASH_MS:
     for row in range(5):
-     microbit.display.set_pixel(col, row, CONFIDENCE_BRIGHTNESS)
+     microbit.display.set_pixel(col, row, self.CONFIDENCE_BRIGHTNESS)
     return
-   self.pleasure_start[key] = None
+   self.flash_started_at[key] = None
   for row in range(5):
    microbit.display.set_pixel(col, row, 0)
  def draw(self):
@@ -527,45 +580,43 @@ class Expression:
    if confidence >= Schema.PLEASURE_CONFIDENCE:
     self.express_pleasure(mode, col, schema, now)
     continue
-   self.pleasure_start[mode] = None
+   self.flash_started_at[mode] = None
    self.last_expressed_time[mode] = None
    if mode in impressions:
-    magnitude = impressions[mode].magnitude
-    if mode == "motion":
-     draw_sensor_bar(
-      col,
-      abs(magnitude - GRAVITATIONAL_ACCELERATION),
-      MOTION_DEVIATION_MAX,
-     )
-    elif mode == "sound":
-     draw_sensor_bar(col, magnitude, SOUND_METER_MAX)
-    else:
-     draw_sensor_bar(col, magnitude, LIGHT_METER_MAX)
+    self.draw_sensor_bar(
+     col, self.subject.sensibility.intensity(impressions[mode])
+    )
    else:
     for row in range(5):
      microbit.display.set_pixel(col, row, 0)
    for i in range(min(confidence, 5)):
-    microbit.display.set_pixel(col, 4 - i, CONFIDENCE_BRIGHTNESS)
+    microbit.display.set_pixel(col, 4 - i, self.CONFIDENCE_BRIGHTNESS)
   for pair, col in self.INTERMODAL_COLUMNS:
    schema = intermodal_schemas.get(pair)
    confidence = schema.confidence if schema is not None else 0
    if confidence >= Schema.PLEASURE_CONFIDENCE:
     self.express_pleasure(pair, col, schema, now)
     continue
-   self.pleasure_start[pair] = None
+   self.flash_started_at[pair] = None
    self.last_expressed_time[pair] = None
    for row in range(5):
     microbit.display.set_pixel(
-     col, row, CONFIDENCE_BRIGHTNESS if 4 - row < confidence else 0
+     col, row, self.CONFIDENCE_BRIGHTNESS if 4 - row < confidence else 0
     )
-def draw_sensor_bar(col, value, max_value):
- level = min(max(value, 0) / max_value, 1) * 5
- for row in range(5):
-  microbit.display.set_pixel(
-   col,
-   row,
-   max(0, min(SENSOR_BRIGHTNESS, int((level - row) * SENSOR_BRIGHTNESS))),
-  )
+ def draw_sensor_bar(self, col, intensity):
+  level = intensity * 5
+  for row in range(5):
+   microbit.display.set_pixel(
+    col,
+    row,
+    max(
+     0,
+     min(
+      self.SENSOR_BRIGHTNESS,
+      int((level - row) * self.SENSOR_BRIGHTNESS),
+     ),
+    ),
+   )
 def affect(sensibility):
  sensibility.receive("sound", microbit.microphone.sound_level())
  sensibility.receive("light", microbit.display.read_light_level())

@@ -96,30 +96,30 @@ def test_expression_draws_sensor_bars_confidence_and_pleasure(env):
 
     # Confidence builds bottom-up at 100% (9) and overwrites sensor pixels (5).
     s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 2)
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [5, 5, 5, 9, 9]
 
-    # At confidence 5, pleasure flashes the full column when expected_time falls due.
+    # At confidence >= 5 (pleasure), column flashes at 100% on expected beat and is off between beats.
     motion_rule = s.understanding.rules["motion"]
     motion_rule.interval = 500
     motion_rule.last_time = 500
     motion_rule.confidence = 5
     env.now_ms = 950
     s.understanding.anticipate()
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [0, 0, 0, 0, 0]
 
     env.now_ms = 1000
     s.understanding.anticipate()
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
 
     env.now_ms = 1079
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
 
     env.now_ms = 1080
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [0, 0, 0, 0, 0]
 
 
@@ -432,12 +432,12 @@ def test_unison_builds_separate_confidence_and_draws_col_1(env):
 
     # At time=4000, columns 0, 1, and 2 all flash together at CONFIDENCE_BRIGHTNESS.
     env.now_ms = 3950
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
 
     env.now_ms = 4000
     s.understanding.anticipate()
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][0] for row in range(5)] == [9, 9, 9, 9, 9]
     assert [env.pixels[row][1] for row in range(5)] == [9, 9, 9, 9, 9]
     assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]
@@ -455,7 +455,7 @@ def test_unison_builds_separate_confidence_and_draws_col_1(env):
     assert ("motion", "sound") not in s.understanding.intermodal_schemas
     assert s.understanding.schemas["motion"].confidence == 7
 
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
     assert [env.pixels[row][1] for row in range(5)] == [0, 0, 0, 0, 0]
 
 
@@ -479,7 +479,7 @@ def test_expression_flashes_when_confirmed_beat_arrives_slightly_early(env):
     s.imagination.pulses = [subject_mod.Pulse("sound", 3485, 3490, 50)]
     s.understanding.judge()
     s.understanding.anticipate()
-    s.sensus_communis.expression.draw()
+    s.sensus_communis.draw()
 
     assert s.understanding.schemas["sound"].confidence == 6
     assert [env.pixels[row][2] for row in range(5)] == [9, 9, 9, 9, 9]
@@ -489,28 +489,35 @@ def test_sensus_communis_configures_radio_and_exchanges_tempo(env):
     import subject as subject_mod
 
     s = subject_mod.Subject()
-    assert env.radio_channel == subject_mod.RADIO_CHANNEL
+    assert env.radio_channel == subject_mod.SensusCommunis.RADIO_CHANNEL
     assert env.radio_on is True
 
-    # Sending: pleasure at 120 BPM (500 ms) sends "120" and "0" when pleasure ends.
+    # Sending: pleasure at 120 BPM (500 ms) sends "periodicity, 120, motion" and "0" when pleasure ends.
     env.now_ms = 1000
-    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 1000, 5)
+    rule = s.understanding.rules["motion"]
+    rule.interval = 500
+    rule.confidence = 5
+    s.understanding.anticipated["motion"] = object()
     s.sensus_communis.communicate()
-    assert env.radio_sent == ["120"]
+    assert env.radio_sent == ["periodicity, 120, motion"]
 
-    s.understanding.schemas.clear()
+    rule.interval = None
+    rule.confidence = 0
+    s.understanding.anticipated.clear()
     env.now_ms = 1200
     s.sensus_communis.communicate()
-    assert env.radio_sent == ["120", "0"]
+    assert env.radio_sent == ["periodicity, 120, motion", "0"]
 
-    # Receiving: hears "120" and expires after RADIO_EXPIRY.
-    env.radio_inbox.append("120")
+    # Receiving: hears "periodicity, 120, sound" and expires after RADIO_EXPIRY.
+    env.radio_inbox.append("periodicity, 120, sound")
     env.now_ms = 2000
     s.sensus_communis.communicate()
+    assert s.sensus_communis.heard_rule == "periodicity"
     assert s.sensus_communis.heard_bpm == 120
 
-    env.now_ms = 2000 + subject_mod.RADIO_EXPIRY + 1
+    env.now_ms = 2000 + subject_mod.SensusCommunis.RADIO_EXPIRY + 1
     s.sensus_communis.communicate()
+    assert s.sensus_communis.heard_rule is None
     assert s.sensus_communis.heard_bpm == 0
 
 
@@ -518,10 +525,19 @@ def test_sensus_communis_plays_ripple_when_tempos_match(env):
     import subject as subject_mod
 
     s = subject_mod.Subject()
-    s.understanding.schemas["motion"] = subject_mod.Schema("motion", 500, 3000, 5)
-    env.radio_inbox.append("125")
+    rule = s.understanding.rules["motion"]
+    rule.interval = 500
+    rule.confidence = 5
+    env.radio_inbox.append("other, 120, motion")
 
-    # Match at time=3000 (120 vs 125 BPM, within RADIO_BPM_TOLERANCE=12) -> frame 0 (center dot 4).
+    # Different rule with same BPM does not match.
+    env.now_ms = 2500
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.matched is False
+
+    env.radio_inbox.append("periodicity, 125, sound")
+
+    # Match at time=3000 (same rule, 120 vs 125 BPM, within RADIO_BPM_TOLERANCE=12) -> frame 0 (center dot 4).
     env.now_ms = 3000
     s.sensus_communis.communicate()
     assert s.sensus_communis.matched is True
@@ -533,3 +549,31 @@ def test_sensus_communis_plays_ripple_when_tempos_match(env):
     s.sensus_communis.communicate()
     assert env.pixels[1][1] == 9
     assert env.pixels[2][2] == 9
+
+
+def test_sensus_communis_matches_unison_with_periodicity(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+    unison = s.understanding.intermodal_rules[("motion", "sound")]
+    unison.interval = 500
+    unison.confidence = 5
+    env.radio_inbox.append("periodicity, 120, sound")
+
+    env.now_ms = 1000
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.matched is True
+
+
+def test_sensus_communis_does_not_match_unison_with_unrelated_rule(env):
+    import subject as subject_mod
+
+    s = subject_mod.Subject()
+    unison = s.understanding.intermodal_rules[("motion", "sound")]
+    unison.interval = 500
+    unison.confidence = 5
+    env.radio_inbox.append("some_rule, 120, sound")
+
+    env.now_ms = 1000
+    s.sensus_communis.communicate()
+    assert s.sensus_communis.matched is False
