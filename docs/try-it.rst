@@ -4,12 +4,16 @@ Try it
 
 It could hardly be easier to get started with Subject; all you do is flash the code to a micro:bit, and give it something to enjoy.
 
+The whole program is contained in a single file, ``subject.py``.
+
+However what you need to use is ``build/subject.py``, a version of ``subject.py`` with the comments stripped out - otherwise it would be too large for a micro:bit.
+
+
 Flashing the micro:bit
 ======================
 
 The simplest option is to copy `the compressed version of subject.py <https://github.com/evildmp/Subject/blob/main/build/subject.py>`_ into the `micro:bit Python editor <https://python.microbit.org/v/3>`_ running on a browser that supports WebUSB (such as Chrome or Edge, but not Safari), and **Send to micro:bit**.
 
-``build/subject.py`` is a version of ``subject.py`` with the comments stripped out, otherwise it would be too large.
 
 The experience of aesthetic pleasure
 ====================================
