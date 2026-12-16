@@ -347,10 +347,7 @@ class Rule:
 
 
 class Periodicity(Rule):
-    """Tracks a provisional temporal interval rule for a single sensory mode.
-    This is currently the only rule we have, but any future rules will share the
-    same shape.
-    """
+    """Tracks a provisional temporal interval rule for a single sensory mode."""
 
     name = "periodicity"
 
